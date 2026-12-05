@@ -939,6 +939,45 @@ const statuses = [
 </Select>
 ```
 
+In Base, `SelectValue` shows the label only when the root gets `items`; without it the trigger shows the raw value (`in_transit`, `30`). Values are strings: keep numbers in the form and convert at the edge (`String(v)` in, `Number(v)` out).
+
+When a project has many selects bound to forms, write one thin wrapper instead of repeating the five parts, and use it with `Controller` (not `register`, which only works with native inputs):
+
+```tsx
+// components/select-field.tsx
+export type SelectOption = { value: string; label: React.ReactNode; disabled?: boolean }
+
+export function SelectField({ value, onValueChange, options, id, size, placeholder, className, ...aria }: Props) {
+  return (
+    <Select items={options} value={value} onValueChange={(v) => v !== null && onValueChange(String(v))}>
+      <SelectTrigger id={id} size={size} className={className} {...aria}>
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((o) => (
+          <SelectItem key={o.value} value={o.value} disabled={o.disabled}>{o.label}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
+<Controller
+  name="remindDaysBefore"
+  control={form.control}
+  render={({ field }) => (
+    <SelectField
+      id="remind"
+      value={String(field.value)}
+      onValueChange={(v) => field.onChange(Number(v))}
+      options={[0, 1, 3, 7].map((n) => ({ value: String(n), label: n === 0 ? "Gününde" : `${n} gün önce` }))}
+    />
+  )}
+/>
+```
+
+Keep the `id` on the trigger so `FieldLabel htmlFor` still points at it.
+
 ### 9.2 Combobox (searchable)
 
 ```tsx
@@ -1485,6 +1524,27 @@ export async function POST(req: Request) {
 - Attachment upload: `Attachment state="uploading" | "error" | "done"`; files are sent with `sendMessage({ text, files })`; size/type limits on both client and server.
 - Long output inside a message (`CodeBlock`) is limited with `max-h-*`.
 - Demos, Storybook, and UI tests do not connect to a real model: use a scripted conversation with `createChat().user(...).assistant(...)` from `@shadcn/helpers/ai-sdk` + `chat.transport()`.
+
+#### K1.5 Migrating from AI SDK Elements (elements.ai-sdk.dev)
+
+Code copied from elements.ai-sdk.dev keeps working; there is nothing to migrate urgently. When a file is touched, move it onto the shadcn building blocks with the prompt in the "Migrating from AI SDK Elements" section of the pattern's page (it keeps every export and prop). New code uses only the shadcn patterns.
+
+| AI SDK Elements | shadcn/ui |
+| --- | --- |
+| `conversation.tsx` | Chat (`MessageScroller`) |
+| `message.tsx` | Message |
+| `prompt-input.tsx` | Prompt Input |
+| `suggestion.tsx` | Suggestion |
+| `reasoning.tsx`, `chain-of-thought.tsx`, `task.tsx`, `plan.tsx`, `queue.tsx` | Reasoning, Chain of Thought, Task, Plan, Queue (on `Trace`) |
+| `tool.tsx`, `confirmation.tsx`, `agent.tsx` | Tool, Confirmation, Subagent |
+| `sources.tsx`, `inline-citation.tsx` | Sources, Inline Citation (`HoverCard`) |
+| `model-selector.tsx`, `context.tsx`, `checkpoint.tsx` | Model Selector, Context, Checkpoint |
+| `attachments.tsx`, `code-block.tsx`, `question.tsx`, `shimmer.tsx` | `Attachment`, `CodeBlock`, `Questionnaire`, the `shimmer` util |
+| `commit.tsx` | `Trace` (commit example) |
+
+Elements without a shadcn replacement are built from components the project already has: `artifact` → `Card` + `Button` + `Tooltip`; `snippet` → `InputGroup`; `web-preview` → `iframe` + `InputGroup`; `speech-input` → `Button` + `Spinner` + Web Speech API; `mic-selector`/`voice-selector` → `Combobox`; `open-in-chat` → `DropdownMenu`; canvas/node/edge → React Flow (§K2).
+
+An assistant panel that only shows tool results (no streaming) still uses these patterns: the thread is `MessageScroller`, each turn a `Message` + `Bubble`, what the assistant changed a `Trace` line per tool (Tool), empty-state prompts are Suggestion buttons, the input is Prompt Input, the model picker is Model Selector.
 
 ### K2. Flow / diagram editor (React Flow)
 

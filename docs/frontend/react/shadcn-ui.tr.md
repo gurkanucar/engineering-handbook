@@ -939,6 +939,45 @@ const statuses = [
 </Select>
 ```
 
+Base'de `SelectValue` etiketi yalnızca kök bileşene `items` verildiğinde gösterir; verilmezse tetikleyicide ham değer görünür (`in_transit`, `30`). Değerler string'dir: formda sayı tut, sınırda çevir (girerken `String(v)`, çıkarken `Number(v)`).
+
+Projede forma bağlı çok sayıda select varsa beş parçayı her yerde tekrarlamak yerine ince bir sarmalayıcı yaz ve `Controller` ile kullan (`register` yalnızca yerel input'larla çalışır):
+
+```tsx
+// components/select-field.tsx
+export type SelectOption = { value: string; label: React.ReactNode; disabled?: boolean }
+
+export function SelectField({ value, onValueChange, options, id, size, placeholder, className, ...aria }: Props) {
+  return (
+    <Select items={options} value={value} onValueChange={(v) => v !== null && onValueChange(String(v))}>
+      <SelectTrigger id={id} size={size} className={className} {...aria}>
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((o) => (
+          <SelectItem key={o.value} value={o.value} disabled={o.disabled}>{o.label}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
+<Controller
+  name="remindDaysBefore"
+  control={form.control}
+  render={({ field }) => (
+    <SelectField
+      id="remind"
+      value={String(field.value)}
+      onValueChange={(v) => field.onChange(Number(v))}
+      options={[0, 1, 3, 7].map((n) => ({ value: String(n), label: n === 0 ? "Gününde" : `${n} gün önce` }))}
+    />
+  )}
+/>
+```
+
+`FieldLabel htmlFor` tetikleyiciyi göstermeye devam etsin diye `id`'yi tetikleyicide tut.
+
 ### 9.2 Combobox (aranabilir)
 
 ```tsx
@@ -1485,6 +1524,27 @@ export async function POST(req: Request) {
 - Ek yükleme: `Attachment state="uploading" | "error" | "done"`; dosyalar `sendMessage({ text, files })` ile gider; boyut/tür sınırı istemcide ve sunucuda.
 - Mesaj içi uzun çıktı (`CodeBlock`) `max-h-*` ile sınırlanır.
 - Demo, Storybook ve UI testleri gerçek modele bağlanmaz: `@shadcn/helpers/ai-sdk`'daki `createChat().user(...).assistant(...)` ile senaryolu konuşma + `chat.transport()` kullanılır.
+
+#### K1.5 AI SDK Elements'ten geçiş (elements.ai-sdk.dev)
+
+elements.ai-sdk.dev'den kopyalanan kod çalışmaya devam eder; acil taşınacak bir şey yok. Bir dosyaya dokunulduğunda, desenin sayfasındaki "Migrating from AI SDK Elements" bölümündeki istemle shadcn yapı taşlarına taşı (bütün export ve prop'ları korur). Yeni kod yalnızca shadcn desenlerini kullanır.
+
+| AI SDK Elements | shadcn/ui |
+| --- | --- |
+| `conversation.tsx` | Chat (`MessageScroller`) |
+| `message.tsx` | Message |
+| `prompt-input.tsx` | Prompt Input |
+| `suggestion.tsx` | Suggestion |
+| `reasoning.tsx`, `chain-of-thought.tsx`, `task.tsx`, `plan.tsx`, `queue.tsx` | Reasoning, Chain of Thought, Task, Plan, Queue (`Trace` üzerinde) |
+| `tool.tsx`, `confirmation.tsx`, `agent.tsx` | Tool, Confirmation, Subagent |
+| `sources.tsx`, `inline-citation.tsx` | Sources, Inline Citation (`HoverCard`) |
+| `model-selector.tsx`, `context.tsx`, `checkpoint.tsx` | Model Selector, Context, Checkpoint |
+| `attachments.tsx`, `code-block.tsx`, `question.tsx`, `shimmer.tsx` | `Attachment`, `CodeBlock`, `Questionnaire`, `shimmer` yardımcısı |
+| `commit.tsx` | `Trace` (commit örneği) |
+
+shadcn karşılığı olmayan öğeler projede zaten olan bileşenlerle kurulur: `artifact` → `Card` + `Button` + `Tooltip`; `snippet` → `InputGroup`; `web-preview` → `iframe` + `InputGroup`; `speech-input` → `Button` + `Spinner` + Web Speech API; `mic-selector`/`voice-selector` → `Combobox`; `open-in-chat` → `DropdownMenu`; canvas/node/edge → React Flow (§K2).
+
+Yalnızca araç sonuçlarını gösteren (akış olmayan) bir asistan paneli de bu desenleri kullanır: konuşma `MessageScroller`, her tur `Message` + `Bubble`, asistanın değiştirdiği her şey araç başına bir `Trace` satırı (Tool), boş durumdaki öneriler Suggestion düğmeleri, giriş alanı Prompt Input, model seçimi Model Selector.
 
 ### K2. Akış / diagram editörü (React Flow)
 
