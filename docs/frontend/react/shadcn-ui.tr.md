@@ -605,6 +605,24 @@ export function EditCustomer({ customer }: { customer: Customer }) {
 
 Uzun formlar (10+ alan) ve detay görünümleri `Sheet side="right"` içinde açılır; tam sayfa düzenleme ayrı rotadır.
 
+#### 7.2.1 Ekrandan uzun Dialog
+
+Hazır `DialogContent`, `top-1/2 -translate-y-1/2` ile ortalanır ve yükseklik sınırı yoktur. Uzun bir form ekranın üstünden ve altından taşar, `Kaydet` düğmesine ulaşılamaz. Bunu her ekranda `DialogContent`'e `max-h-[90vh] overflow-y-auto` ekleyerek çözme: o zaman alt bar da gövdeyle birlikte kayıp gider. Bir kez `components/ui/dialog.tsx` içinde düzelt (nedenini PR'a yaz, §13):
+
+```tsx
+// DialogContent: ekrandan uzun olmaz; gövde kendi içinde kayar.
+"... grid max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto overscroll-contain rounded-xl bg-popover p-4 ..."
+
+// DialogFooter: her zaman alt kenarda görünür.
+"sticky -bottom-4 z-10 -mx-4 -mb-4 ... border-t bg-[color-mix(in_oklch,var(--popover),var(--muted)_50%)] p-4 ..."
+```
+
+- **`bottom-0` değil, `-bottom-4`.** Tarayıcılar yapışkan öğeyi kayan kutunun *iç boşluğunun* içinde tutar. `bottom-0` ile alt bar kenardan 1rem (içeriğin `p-4`'ü) yukarıda kalır ve kayan gövde alttaki şeritte görünür. Kaydırma miktarı içeriğin iç boşluğuna eşit olmalı: ikisini birlikte değiştir.
+- **Alt barın arka planı opak olmalı.** Hazır `bg-muted/50` yarı saydamdır, altından kayan alanlar görünür. Rengi `--popover` ile karıştır.
+- `-mx-4 -mb-4` olduğu gibi kalır: alt bar yine kenardan kenara uzanır ve gövde en sona kaydırıldığında aynı yere oturur.
+- `vh` değil `100dvh`: mobilde `vh` tarayıcı çubuklarını saymaz ve alt bar onların arkasında kalır.
+- `AlertDialog` kısadır, buna gerek yoktur. `Sheet`'in kendi kayan gövdesi vardır (`SheetHeader` / kayan alan / `SheetFooter`).
+
 ### 7.3 Toast
 
 Base UI projelerinde shadcn'in `toast` bileşeni kullanılır (`toast.add`). Radix tabanlı eski projelerde `sonner` (`toast()`) kalır. Bir projede tek toast sistemi olur; `Toaster` kök layout'a bir kez konur.
@@ -1233,6 +1251,7 @@ Agent'a verilen her UI görevinde ve her PR'da:
 - [ ] Native `date`/`time`/`select` girdisi, `alert/confirm`, ek UI kütüphanesi yok.
 - [ ] Formlar `FieldGroup` + `Field`; validation `data-invalid` + `aria-invalid` + `FieldError`.
 - [ ] Overlay'lerde başlık var; ikon butonlarında `aria-label` + `Tooltip`.
+- [ ] Uzun `Dialog` kendi içinde kayar, alt barı görünür kalır (§7.2.1); ekran başına `max-h-[90vh] overflow-y-auto` yok.
 - [ ] Ham renk, `space-y-*`, `w-N h-N`, `dark:` renk, ikonlara boyut sınıfı yok.
 - [ ] Liste ekranlarında yükleniyor (`Skeleton`), hata (`Alert`) ve boş (`Empty`) durumları var.
 - [ ] Admin paneli sidebar-07 + dashboard-01 iskeletini kullanıyor; menü tek bir veri dizisinden geliyor.

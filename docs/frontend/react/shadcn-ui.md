@@ -605,6 +605,24 @@ export function EditCustomer({ customer }: { customer: Customer }) {
 
 Long forms (10+ fields) and detail views open in a `Sheet side="right"`; full-page editing is a separate route.
 
+#### 7.2.1 A dialog taller than the screen
+
+The stock `DialogContent` is centred with `top-1/2 -translate-y-1/2` and has no height limit: a long form runs off the top and bottom of the screen and `Save` cannot be reached. Do not fix this per screen with `max-h-[90vh] overflow-y-auto` on each `DialogContent`: the footer then scrolls away with the body. Fix it once in `components/ui/dialog.tsx` (write the reason in the PR, §13):
+
+```tsx
+// DialogContent: never taller than the screen; the body scrolls inside it.
+"... grid max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto overscroll-contain rounded-xl bg-popover p-4 ..."
+
+// DialogFooter: always in view at the bottom edge.
+"sticky -bottom-4 z-10 -mx-4 -mb-4 ... border-t bg-[color-mix(in_oklch,var(--popover),var(--muted)_50%)] p-4 ..."
+```
+
+- **`-bottom-4`, not `bottom-0`.** Browsers stick an element inside the scroll container's *padding*. With `bottom-0` the footer sticks 1rem (the content's `p-4`) above the edge, and the scrolling body shows through the strip below it. The offset must equal the content's padding: change both together.
+- **An opaque footer background.** The stock `bg-muted/50` is half transparent, so the fields scrolling under it show through. Mix the colour with `--popover` instead.
+- `-mx-4 -mb-4` stay as they are: the footer still runs edge to edge, and when the body is scrolled to the end it lands in the same place.
+- `100dvh`, not `vh`: on mobile `vh` ignores the browser bars and the footer ends up behind them.
+- `AlertDialog` is short and does not need this. A `Sheet` has its own scrolling body (`SheetHeader` / scrolling area / `SheetFooter`).
+
 ### 7.3 Toast
 
 In Base UI projects, use shadcn's `toast` component (`toast.add`). Older Radix-based projects keep `sonner` (`toast()`). A project has a single toast system; `Toaster` is placed once in the root layout.
@@ -1233,6 +1251,7 @@ For every UI task given to an agent and every PR:
 - [ ] No native `date`/`time`/`select` input, no `alert/confirm`, no additional UI library.
 - [ ] Forms use `FieldGroup` + `Field`; validation with `data-invalid` + `aria-invalid` + `FieldError`.
 - [ ] Overlays have titles; icon buttons have `aria-label` + `Tooltip`.
+- [ ] A long `Dialog` scrolls inside and its footer stays in view (§7.2.1); no per-screen `max-h-[90vh] overflow-y-auto`.
 - [ ] No raw colors, `space-y-*`, `w-N h-N`, `dark:` colors, or size classes on icons.
 - [ ] List screens have loading (`Skeleton`), error (`Alert`), and empty (`Empty`) states.
 - [ ] The admin panel uses the sidebar-07 + dashboard-01 skeleton; the menu comes from a single data array.
