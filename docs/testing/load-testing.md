@@ -2,159 +2,285 @@
 
 🇬🇧 English | [🇹🇷 Türkçe](load-testing.tr.md)
 
-This doc lists the steps for measuring how well API endpoints hold up under load, finding bottlenecks and improving database performance. Functional tests are covered in [backend-testing.md](backend-testing.md), [api-testing-postman.md](api-testing-postman.md) and [e2e-testing-playwright.md](e2e-testing-playwright.md); this doc deals only with load and performance.
+How to measure what an API can handle, find the bottleneck, and fix it in the right order. Functional tests are covered in [backend-testing.md](backend-testing.md), [api-testing-postman.md](api-testing-postman.md) and [e2e-testing-playwright.md](e2e-testing-playwright.md); this doc deals only with load and performance.
 
-## 1. Test tools and starting metrics
+## 1. Goals first
 
-- **Tool:** `k6` or a similar load testing tool.
-- **Starting load:** Start at 100 TPS (transactions per second).
-- **Target time:** At high TPS targets (e.g. 1000 TPS), the maximum response time (latency) must be **50 ms or less** (especially with caching in place).
+A load test has no natural end. Without a target you can keep scaling forever, so write the target down before the first run.
 
-## 2. Test stages and order (isolation strategy)
+- **Current traffic:** find today's real peak, in requests per second, from your logs or monitoring.
+- **Safety margin:** handling **2x to 3x** the expected peak is usually enough.
+- **Breaking point:** push up to about **10x**, or until it breaks, to learn *how* it fails.
+- **Write it as a sentence you can check:**
 
-To find where a problem comes from (network, application, DB), run the tests in order of complexity:
+> At 1000 requests per second, for 10 minutes, p95 is under 50 ms and fewer than 1% of requests fail.
 
-1. **Baseline test:**
-   - **Endpoint:** `/healthcheck`
-   - **Goal:** See the response time and network latency of the application at its emptiest.
-2. **No-IO tests:**
-   - Endpoints that do not touch the database and only compute something or return static data.
-   - **Goal:** Measure the raw capacity (CPU/RAM) of the application server.
-3. **Read-heavy DB tests:**
-   - **Endpoint:** `/get` and `/list`
-   - **Goal:** Measure database read performance.
-4. **Write-heavy DB tests:**
-   - **Endpoint:** `create` / `update`
-   - **Note:** These operations grow the database the most and can cause locks. Watch them closely.
-5. **Complex operations:**
-   - Scenarios with heavy business logic (complex APIs) are tested last.
+50 ms is an example, not a rule. It suits a simple read inside one network. A report or a payment call needs its own number.
 
-During the test, watch CPU, memory and connection pool usage of both the application and the database; metrics and dashboards are covered in [../backend/observability.md](../backend/observability.md). The k6 output alone does not tell you where the bottleneck is.
+## 2. Words you need
 
-## 3. Capacity planning and scaling
+| Word | Meaning |
+| --- | --- |
+| **Latency** | How long one request takes |
+| **Throughput** | How many requests finish per second |
+| **RPS** | Requests per second |
+| **TPS** | Transactions per second. One transaction can contain several requests, so say which one you mean |
+| **VU** | Virtual user: one simulated user that runs the script in a loop |
+| **Error rate** | Share of requests that failed |
+| **Saturation** | How full a resource is: CPU, connection pool, queue |
+| **Knee** | The load where latency suddenly starts to climb |
 
-- **Single instance capacity:** First find the maximum load a **single instance (pod/container)** can handle.
-- **Gradual increase:** Once the single instance limit is known, add instances (scale out) and repeat the test.
-- **Stopping point:** For example, push the maximum capacity with 4 instances; the point where the `Error Rate` rises or `Latency` becomes unacceptable is taken as "the system's limit".
+**Little's Law** connects them:
 
-## 4. Setting targets (realistic scenarios)
+```
+requests in progress = requests per second x average latency in seconds
+```
 
-Load testing has no natural end, so set customer-driven targets instead of aiming for "infinite scale":
+At 1000 RPS and 50 ms, about 50 requests are in progress at any moment. If latency grows to 2 s, that becomes 2000. This is why one slow query can fill a whole connection pool.
 
-- **Current traffic analysis:** Find the maximum traffic the application receives today.
-- **Safety margin:** Handling **x2 or x3** the expected peak traffic is usually enough.
-- **Stress test:** To find the breaking point, **x10** the peak traffic can be tried.
+## 3. Percentiles
 
-## 5. Database and optimization strategies
+Sort all response times from fastest to slowest.
 
-If the results show the bottleneck is in the database, follow these steps:
+| Metric | Meaning | Use it for |
+| --- | --- | --- |
+| **p50** (median) | Half of the requests were faster | The typical request |
+| **p90** | 90% were faster | Early signs of trouble |
+| **p95** | 95% were faster | The usual target |
+| **p99** | 99% were faster | Payments, banking, large traffic |
+| **Max** | The slowest single request | Spotting freezes and timeouts. One network glitch can cause it, so don't set targets on it |
 
-- **Execution plan analysis:** Look at the `EXPLAIN ANALYZE` output of slow queries.
-- **Indexing:** Add the missing indexes the query plan points to.
-- **Caching:**
-  - If DB tuning and indexes already give enough performance (the live load is low), a cache may not be needed.
-  - At high loads such as 1000 TPS with response times under 50 ms, however, a **cache** is required.
+- p95 = 50 ms means 95 of every 100 **requests** took 50 ms or less. It does not mean 95 of 100 *users*. One page can send 30 requests, so most users will meet the slow 5% sooner or later.
+- p99 is not the worst case. At 1000 RPS, 10 requests every second are slower than p99.
+- Don't use the **average** as a target. A few very slow requests disappear inside it.
+- You can't average percentiles. The p95 of four pods is not the average of their four p95 values.
+
+## 4. Test types
+
+| Type | Load | Duration | Question it answers |
+| --- | --- | --- | --- |
+| **Smoke** | A few users | Seconds to minutes | Does the script work at all? |
+| **Load** | Normal peak | 5 to 60 minutes | Do we meet the target? |
+| **Stress** | Above peak | 5 to 60 minutes | What happens when we get more than planned? |
+| **Spike** | Sudden jump | A few minutes | Do we survive a campaign or a push notification? |
+| **Soak** | Normal | Hours | Do we leak memory, connections or disk? |
+| **Breakpoint** | Rises until failure | As long as needed | Where is the limit? |
+
+Always start with a smoke test. After a stress or spike test, also check that the system **recovers**.
+
+## 5. Test order: isolate the bottleneck
+
+Go from simple to complex. Each step adds one layer, so when the numbers get worse you know which layer did it.
+
+1. **Baseline:** `/healthcheck`. Shows network and framework overhead. Use a health check that does *not* query the database.
+2. **No I/O:** endpoints that only compute or return static data. Shows the raw CPU and memory capacity of the app.
+3. **Database reads:** `/get` and `/list`. Shows query performance. Use realistic table sizes and different IDs, or you only measure the database's cache.
+4. **Database writes:** `create` and `update`. These grow the tables and can cause lock contention, so watch them closely. Clean up the data afterwards.
+5. **Complex flows:** endpoints with heavy business logic, or a full user journey.
+6. **Mixed traffic:** all of them together in the same proportions as production, for example 90% reads and 10% writes. Endpoints compete for the same pool and CPU, so separate results never tell the whole story.
+
+## 6. Users or requests: closed and open models
+
+This is the most common way to get a wrong result.
+
+| | Closed model | Open model |
+| --- | --- | --- |
+| You set | Number of users | Requests (iterations) per second |
+| Next request starts | When the previous one finishes | On schedule, no matter what |
+| If the server slows down | The test slows down too | Requests keep coming |
+| k6 executors | `constant-vus`, `ramping-vus`, `stages` | `constant-arrival-rate`, `ramping-arrival-rate` |
+| Fits | A fixed number of clients or workers | Public APIs and websites |
+
+Real visitors don't stop arriving because your server is slow. A closed test does, so it sends fewer requests exactly when things go wrong and hides the problem. This is called **coordinated omission**.
+
+Measured on a small local server that was frozen for 3 seconds during a 20 second test:
+
+| Same freeze, two tests | Requests | p95 | p99 |
+| --- | --- | --- | --- |
+| Closed: 10 users, 0.1 s pause | 1660 | 4 ms | 7 ms |
+| Open: 100 requests per second | 2001 | **1994 ms** | **2803 ms** |
+
+**100 users is not 100 RPS.** The formula for a closed test is:
+
+```
+RPS = users x requests per iteration / (response times + sleep)
+```
+
+A script with 2 requests and `sleep(1)` gave **199 RPS** with 100 users, not 100. It drops as the server gets slower. If your target is written in RPS, use an arrival-rate executor.
+
+## 7. Capacity and scaling
+
+1. **Find the limit of a single pod.** Raise the load in steps until errors rise or latency passes the target. The last good step is the pod's capacity.
+2. **Add pods and repeat:** 1, 2, 4. Turn autoscaling off for this part, or you measure the autoscaler.
+3. **Compare with perfect scaling.** If 4 pods don't give close to 4x, they share something: the database, a lock, a connection limit, or the machine itself.
+4. **Plan with headroom.** Run at about 60 to 70% of the measured limit, and check that you can lose one pod.
+
+Local example, one process with a slow query:
+
+| Load | p95 |
+| --- | --- |
+| 400 RPS | 2 ms |
+| 500 RPS | 2 ms |
+| 600 RPS | **643 ms** (only about 550 RPS were served) |
+
+There was no gentle warning. Once requests arrive faster than they are served, the queue only grows.
+
+| Processes | Maximum RPS | Compared with one |
+| --- | --- | --- |
+| 1 | 549 | 1x |
+| 2 | 980 | 1.8x |
+| 4 | 1675 | 3.1x |
+
+All of them, and k6 itself, shared one laptop, which is one reason it isn't 4x.
+
+More pods also open more database connections: `pods x pool size` must stay below the database's limit.
+
+## 8. What to watch during a test
+
+k6 tells you *that* it is slow. Monitoring tells you *why*. Watch both on the same timeline.
+
+- **Application:** latency, traffic, errors, saturation (the four golden signals), garbage collection, event loop or thread pool, connection pool wait time.
+- **Pod or machine:** CPU, CPU throttling, memory, restarts, network, open files.
+- **Database:** active connections, slow queries, lock waits, disk I/O, cache hit rate, replication lag.
+- **The load generator:** its own CPU and network. If it is at 100%, you are testing your laptop.
+
+Metrics and dashboards are covered in [../backend/observability.md](../backend/observability.md).
+
+## 9. Database and optimization
+
+Measure, change **one thing**, measure again. Go from cheap to expensive:
+
+1. **Execution plan:** run `EXPLAIN ANALYZE` on the slow query. It really executes the statement, so wrap writes in a transaction and roll back.
+2. **Indexes:** add what the plan says is missing. Each index makes writes a little slower, so don't add them blindly.
+3. **Query shape:** remove N+1 queries, select only the columns you need, paginate lists.
+4. **Connection pool:** too small means waiting, too big means the database fights itself.
+5. **Cache:** last, not first.
+
+**Do you need a cache?** Not because of the number alone. In the local example, 1000 RPS with a 50 ms target needed only an index:
+
+| 60,000 rows, one process | Load | p95 |
+| --- | --- | --- |
+| No index | 600 RPS | 643 ms |
+| Index | 1000 RPS | 0.6 ms |
+| Index + cache | 1000 RPS | 0.6 ms |
+
+A cache helps when the query is expensive even with a good plan, the same data is read again and again, or the database is the shared limit. It also brings stale data, invalidation and cache stampedes. If you use one, test both **warm** and **cold**.
 
 Query tuning (N+1, indexes, pagination) is covered in [../backend/persistence-and-queries.md](../backend/persistence-and-queries.md), and when and how to use a cache in [../backend/caching-and-otp.md](../backend/caching-and-otp.md).
 
-## 6. Percentiles: p50, p90, p95, p99 and max
+## 10. Tools
 
-- **p50 (median):** The value in the exact middle of all requests. Half of the users got a faster response, the other half a slower one.
-- **p90:** 90% of requests completed faster than this. It ignores the slowest 10% (momentary hiccups).
-- **p95 (the gold standard):** 95% of requests are below this time. Only the slowest 5% (exceptional cases) are left out. Performance targets are usually set here.
-- **p99 (critical):** 99% of requests are faster than this. It shows the worst case almost every user experiences. Very critical systems (finance, banking) look at this one.
-- **Max:** The slowest request the system received. It can sometimes take 10 seconds because of a momentary network drop, so it can be misleading.
+| Tool | You write | Good for | Watch out |
+| --- | --- | --- | --- |
+| [k6](https://grafana.com/docs/k6/latest/) | JavaScript | Tests kept in Git and run in CI, thresholds | Scripts don't run on Node.js, so not every npm package works |
+| [JMeter](https://jmeter.apache.org/) | GUI, saved as XML | Many protocols, teams that prefer a GUI | Use the GUI to build the test, run the load from the command line |
+| [Gatling](https://docs.gatling.io/) | Java, Kotlin, Scala, JavaScript, TypeScript | JVM teams, detailed HTML reports | More setup than a single binary |
+| [Locust](https://docs.locust.io/) | Python | Python teams, custom user behavior | One process uses about one CPU core; add workers for more |
+| [Artillery](https://www.artillery.io/docs) | YAML + JavaScript | Node.js teams, quick scenarios | Big loads need several workers |
+| [Vegeta](https://github.com/tsenart/vegeta) | Command line | A constant request rate in one line | No multi-step user flows |
+| [hey](https://github.com/rakyll/hey), [oha](https://github.com/hatoo/oha), [wrk](https://github.com/wg/wrk) | Command line | A quick first number | Closed model by default |
 
-In short: p95 = 50 ms means "95 out of every 100 people visiting my site got their response in 50 milliseconds or less".
+If you have no preference, start with **k6**. For a 10 second check, use **hey** or **oha**:
 
-## 7. Example k6 script
+```bash
+hey -z 10s -c 50 http://localhost:8080/healthcheck
+```
+
+## 11. Example k6 script
+
+It fixes the load in requests per second and sets a separate target for each endpoint.
 
 ```js
 import http from 'k6/http';
-import { check, sleep, group } from 'k6';
+import { check } from 'k6';
 
-// Test configuration
-export const options = {
-  // 1. Load scenario (stages)
-  // "Start slowly, then load up" strategy
-  stages: [
-    { duration: '30s', target: 10 },  // Warm-up: ramp up to 10 users over 30 seconds
-    { duration: '1m',  target: 50 },  // Load: 50 users for 1 minute (about 50 TPS)
-    { duration: '1m',  target: 100 }, // Stress: ramp up to 100 users (about 100 TPS)
-    { duration: '30s', target: 0 },   // Cool-down: wind the test down slowly
-  ],
+const BASE_URL = __ENV.BASE_URL || 'http://localhost:8080';
 
-  // 2. Success criteria (thresholds)
-  // Based on the "maximum API response around 50 ms" target
-  thresholds: {
-    // The overall error rate must be below 1%
-    http_req_failed: ['rate<0.01'], 
-    
-    // 95% of requests must finish under 50 ms (strict rule)
-    // If this is not met, the test fails.
-    http_req_duration: ['p(95)<50'], 
-  },
-};
-
-// Base URL under test (change as needed)
-const BASE_URL = 'http://localhost:8080';
-
-export default function () {
-  
-  // A. Healthcheck test (no IO / light load)
-  group('Healthcheck (No-IO)', function () {
-    const res = http.get(`${BASE_URL}/healthcheck`);
-    
-    check(res, {
-      'status is 200': (r) => r.status === 200,
-    });
-  });
-
-  // B. DB read test (/list or /get)
-  group('API List (DB Read)', function () {
-    // Call an endpoint that hits the DB here
-    const res = http.get(`${BASE_URL}/api/v1/products`);
-
-    check(res, {
-      'status is 200': (r) => r.status === 200,
-      // A content check can be added too (optional)
-      'body size > 0': (r) => r.body.length > 0,
-    });
-  });
-
-  // Each virtual user (VU) waits 1 second between iterations.
-  // 100 VUs = roughly 100 requests per second (TPS).
-  sleep(1);
-}
-
-// k6 run load_test.js
-```
-
-Save the script as `load_test.js` and run it with `k6 run load_test.js`.
-
-### VU count and the real request rate
-
-"100 VUs ≈ 100 TPS" is an approximation. In a script with `sleep(1)`, each VU finishes an iteration in about `1 s + response time`, so the iteration rate is roughly `VUs ÷ (1 s + response time)`. The script above sends 2 requests per iteration (healthcheck and list), so the real request rate is about twice that. As response times grow, the rate drops.
-
-When you need an exact rate, use k6's `constant-arrival-rate` executor. It starts a fixed number of iterations per second regardless of response time, so `sleep(1)` is not needed:
-
-```js
 export const options = {
   scenarios: {
-    steady_load: {
-      executor: 'constant-arrival-rate',
-      rate: 100,           // iterations started per timeUnit
+    api: {
+      executor: 'ramping-arrival-rate', // open model: load does not drop when the server is slow
+      startRate: 10,
       timeUnit: '1s',
-      duration: '2m',
-      preAllocatedVUs: 50, // VUs prepared up front
-      maxVUs: 200,         // k6 opens at most this many VUs if responses slow down
+      preAllocatedVUs: 50,
+      maxVUs: 500,
+      stages: [
+        { duration: '30s', target: 10 },  // warm-up
+        { duration: '1m', target: 50 },   // ramp up
+        { duration: '2m', target: 100 },  // ramp up to the target: 100 iterations per second
+        { duration: '2m', target: 100 },  // hold: the part that counts
+        { duration: '30s', target: 0 },   // cool down
+      ],
     },
   },
   thresholds: {
-    http_req_failed: ['rate<0.01'],
-    http_req_duration: ['p(95)<50'],
+    http_req_failed: ['rate<0.01'],                    // under 1% errors
+    checks: ['rate>0.99'],                             // checks alone never fail a run
+    dropped_iterations: ['count==0'],                  // k6 could not keep up: add VUs
+    'http_req_duration{name:health}': ['p(95)<20'],
+    'http_req_duration{name:products}': ['p(95)<50'],
   },
 };
+
+export default function () {
+  // one iteration = 2 requests, so 100 iterations per second = 200 RPS
+  const health = http.get(`${BASE_URL}/healthcheck`, { tags: { name: 'health' } });
+  check(health, { 'health: status is 200': (r) => r.status === 200 });
+
+  // a different page each time, so we don't only hit one cached row
+  const page = Math.floor(Math.random() * 100) + 1;
+  const list = http.get(`${BASE_URL}/api/v1/products?page=${page}`, { tags: { name: 'products' } });
+  check(list, {
+    'products: status is 200': (r) => r.status === 200,
+    'products: body is not empty': (r) => r.body && r.body.length > 0,
+  });
+}
 ```
 
-`rate` counts iterations; with a script that sends 2 requests per iteration, `rate: 100` means about 200 requests per second.
+```bash
+k6 run load_test.js
+k6 run -e BASE_URL=https://staging.example.com load_test.js
+```
+
+For a steady load without ramping, swap the scenario for `constant-arrival-rate`:
+
+```js
+api: {
+  executor: 'constant-arrival-rate',
+  rate: 100,           // iterations started per timeUnit
+  timeUnit: '1s',
+  duration: '2m',
+  preAllocatedVUs: 50, // VUs prepared up front
+  maxVUs: 200,         // k6 opens at most this many if responses slow down
+},
+```
+
+If a threshold fails, k6 exits with a non-zero code (99), so the same command works as a CI gate. Run a short smoke version on every pull request and the full test on a schedule.
+
+## 12. Common mistakes
+
+- **Testing production or someone else's service without permission.** To them, it looks like an attack. Mock payment, email and SMS providers.
+- **Running k6 on the same machine as the API.** They fight for the same CPU. Fine for learning, not for real numbers.
+- **An empty database.** Every query is fast on 100 rows.
+- **One user, one product ID.** You measure the cache.
+- **A tiny staging server.** The result can't simply be multiplied up to production size.
+- **No warm-up.** Cold caches, JIT and empty pools make the first seconds look bad.
+- **Measuring only successful requests.** A fast 500 error looks like great latency.
+- **Forgetting limits in the middle:** rate limiter, WAF, load balancer, CDN.
+- **Changing three things at once.** Then you don't know which one helped.
+- **Running it once.** Repeat it; if results differ a lot, find out why.
+
+## 13. Checklist
+
+- Target written down: load, duration, p95, error rate
+- Permission, and a safe environment
+- Realistic data, traffic mix and pod size
+- Monitoring open on the same timeline
+- Smoke test passes
+- Baseline, no I/O, reads, writes, complex, mixed
+- Limit of one pod, then 2 and 4
+- One change at a time, measured again
+- Recovery checked
+- Smoke test in CI, test data cleaned up
+
+*The measured numbers come from a small local lab: Node.js and SQLite with 60,000 rows, k6 0.57, all on one 8-core laptop. Use them to see the pattern, not as a benchmark.*

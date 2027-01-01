@@ -45,8 +45,8 @@
                   "    pm.expect(res.user.role).to.equal('user');",
                   "});",
                   "",
-                  "pm.collectionVariables.set('authToken', res.token);",
-                  "pm.collectionVariables.set('userId', res.user.id);"
+                  "pm.environment.set('authToken', res.token);",
+                  "pm.environment.set('userId', res.user.id);"
                 ]
               }
             }
@@ -86,9 +86,9 @@
                   "pm.test('isActive is boolean', () => pm.expect(res.user.isActive).to.be.a('boolean'));",
                   "",
                   "// Auto-save token for all other requests",
-                  "pm.collectionVariables.set('authToken', res.token);",
-                  "pm.collectionVariables.set('userId', res.user.id);",
-                  "pm.collectionVariables.set('refreshToken', res.refreshToken);",
+                  "pm.environment.set('authToken', res.token);",
+                  "pm.environment.set('userId', res.user.id);",
+                  "pm.environment.set('refreshToken', res.refreshToken);",
                   "console.log('Token saved:', res.token);"
                 ]
               }
@@ -141,7 +141,7 @@
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('New token issued', () => pm.expect(res.token).to.be.a('string'));",
-                  "pm.collectionVariables.set('authToken', res.token);"
+                  "pm.environment.set('authToken', res.token);"
                 ]
               }
             }
@@ -186,6 +186,8 @@
             "method": "GET",
             "url": {
               "raw": "{{baseUrl}}/users?page=1&limit=5",
+              "host": ["{{baseUrl}}"],
+              "path": ["users"],
               "query": [
                 { "key": "page",  "value": "1" },
                 { "key": "limit", "value": "5" }
@@ -214,10 +216,10 @@
                   "",
                   "// Save first user id and next page for chaining",
                   "if (res.users.length > 0) {",
-                  "    pm.collectionVariables.set('userId', res.users[0].id);",
+                  "    pm.environment.set('userId', res.users[0].id);",
                   "}",
                   "if (res.pagination.hasNextPage) {",
-                  "    pm.collectionVariables.set('nextPage', res.pagination.currentPage + 1);",
+                  "    pm.environment.set('nextPage', res.pagination.currentPage + 1);",
                   "}"
                 ]
               }
@@ -231,6 +233,8 @@
             "method": "GET",
             "url": {
               "raw": "{{baseUrl}}/users?role=admin&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["users"],
               "query": [
                 { "key": "role",  "value": "admin" },
                 { "key": "limit", "value": "10" }
@@ -268,7 +272,7 @@
                 "exec": [
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
-                  "pm.test('User has correct ID', () => pm.expect(res.user.id).to.equal(pm.collectionVariables.get('userId')));",
+                  "pm.test('User has correct ID', () => pm.expect(res.user.id).to.equal(pm.environment.get('userId')));",
                   "pm.test('User has all fields', () => {",
                   "    pm.expect(res.user).to.have.all.keys('id','name','email','role','isActive','createdAt');",
                   "});"
@@ -322,7 +326,7 @@
                   "const res = pm.response.json();",
                   "pm.test('User created with ID', () => pm.expect(res.user.id).to.be.a('string'));",
                   "pm.test('isActive defaults to true', () => pm.expect(res.user.isActive).to.be.true);",
-                  "pm.collectionVariables.set('newUserId', res.user.id);"
+                  "pm.environment.set('newUserId', res.user.id);"
                 ]
               }
             }
@@ -351,7 +355,7 @@
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
                   "pm.test('Name was updated', () => pm.expect(res.user.name).to.equal('Alice Updated'));",
-                  "pm.test('ID unchanged', () => pm.expect(res.user.id).to.equal(pm.collectionVariables.get('userId')));"
+                  "pm.test('ID unchanged', () => pm.expect(res.user.id).to.equal(pm.environment.get('userId')));"
                 ]
               }
             }
@@ -392,6 +396,8 @@
             "method": "GET",
             "url": {
               "raw": "{{baseUrl}}/items?page=1&limit=5",
+              "host": ["{{baseUrl}}"],
+              "path": ["items"],
               "query": [
                 { "key": "page",  "value": "1" },
                 { "key": "limit", "value": "5" }
@@ -411,7 +417,7 @@
                   "    pm.expect(res.pagination.currentPage).to.equal(1);",
                   "    pm.expect(res.pagination.totalItems).to.be.at.least(1);",
                   "});",
-                  "if (res.items.length > 0) pm.collectionVariables.set('itemId', res.items[0].id);"
+                  "if (res.items.length > 0) pm.environment.set('itemId', res.items[0].id);"
                 ]
               }
             }
@@ -424,6 +430,8 @@
             "method": "GET",
             "url": {
               "raw": "{{baseUrl}}/items?category=electronics&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["items"],
               "query": [
                 { "key": "category", "value": "electronics" },
                 { "key": "limit",    "value": "10" }
@@ -453,6 +461,8 @@
             "method": "GET",
             "url": {
               "raw": "{{baseUrl}}/items?minPrice=50&maxPrice=300",
+              "host": ["{{baseUrl}}"],
+              "path": ["items"],
               "query": [
                 { "key": "minPrice", "value": "50" },
                 { "key": "maxPrice", "value": "300" }
@@ -526,7 +536,7 @@
                   "const res = pm.response.json();",
                   "pm.test('Item created with ID', () => pm.expect(res.item.id).to.be.a('string'));",
                   "pm.test('Price stored correctly', () => pm.expect(res.item.price).to.equal(79.99));",
-                  "pm.collectionVariables.set('newItemId', res.item.id);"
+                  "pm.environment.set('newItemId', res.item.id);"
                 ]
               }
             }

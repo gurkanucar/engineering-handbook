@@ -56,7 +56,7 @@ Her Postman request'inin iki script yuvası vardır:
 
 ```mermaid
 flowchart LR
-  A["Pre-request Script<br/>(hazırla / imzala)"] -- send --> B["HTTP / WS request"]
+  A["Pre-request Script<br/>(hazırla / imzala)"] -- send --> B["HTTP request"]
   B -- receive --> C["Post-response Script (Tests)<br/>(assert et ve değer çıkar)"]
 ```
 
@@ -357,14 +357,14 @@ flowchart LR
 
 ```javascript
 const res = pm.response.json();
-pm.collectionVariables.set("authToken", res.token);
+pm.environment.set("authToken", res.token);
 ```
 
 **Get Users → Tests** içinde (ilk id'yi yakala):
 
 ```javascript
 const res = pm.response.json();
-if (res.users.length) pm.collectionVariables.set("userId", res.users[0].id);
+if (res.users.length) pm.environment.set("userId", res.users[0].id);
 ```
 
 **Update User → URL** içinde: `{{baseUrl}}/users/{{userId}}` — elle kopyala/yapıştır yok.
@@ -382,7 +382,7 @@ if (pm.response.code === 401) {
 }
 ```
 
-> `setNextRequest` yalnızca Collection Runner / Newman'i etkiler, tek tek **Send** tıklamalarını etkilemez.
+> `setNextRequest` yalnızca Collection Runner'ı ve komut satırı çalıştırmalarını etkiler, tek tek **Send** tıklamalarını etkilemez.
 
 ---
 
@@ -452,7 +452,7 @@ Bir **collection**'a ya da **klasöre** tanımlanan script'ler içindeki *her* r
 **Collection → Scripts → Pre-request** (bearer header'ını tüm request'ler için bir kez set et):
 
 ```javascript
-const token = pm.collectionVariables.get("authToken");
+const token = pm.environment.get("authToken");
 if (token) {
   pm.request.headers.upsert({ key: "Authorization", value: "Bearer " + token });
 }
@@ -508,28 +508,31 @@ pm.test("Status matches data row", function () {
 });
 ```
 
-### Newman (CLI / CI)
+### Postman CLI (terminal ve CI)
 
-[Newman](https://github.com/postmanlabs/newman) collection'ları terminalden çalıştırır; CI'da API testlerinin anahtarıdır. Aşağıdaki komutlar `examples/testing/postman` içinden çalıştırılır.
+[Postman CLI](https://learning.postman.com/docs/postman-cli/postman-cli-overview/) aynı collection'ı terminalden çalıştırır; böylece testler CI'da da koşar. Yerel bir collection dosyasını çalıştırmak için giriş yapmak gerekmez. Aşağıdaki komutlar `examples/testing/postman` içinden çalıştırılır.
 
 ```bash
 # Install
-pnpm add -g newman newman-reporter-htmlextra
+npm install -g postman-cli
 
 # Run with the environment file
-newman run postman-collection.json \
-  -e postman-environment.json \
-  --reporters cli,htmlextra \
-  --reporter-htmlextra-export report.html
+postman collection run postman-collection.json -e postman-environment.json
 
 # Data-driven
-newman run postman-collection.json -e postman-environment.json -d data.csv
+postman collection run postman-collection.json -e postman-environment.json -d data.csv
 
-# Fail-fast and bail on first failure (good for CI gates)
-newman run postman-collection.json -e postman-environment.json --bail
+# Write HTML and JUnit reports
+postman collection run postman-collection.json -e postman-environment.json \
+  -r cli,html,junit \
+  --reporter-html-export report.html \
+  --reporter-junit-export report.xml
+
+# Stop at the first failure
+postman collection run postman-collection.json -e postman-environment.json --bail
 ```
 
-En sade **GitHub Actions** adımı:
+En sade **GitHub Actions** adımları:
 
 ```yaml
 - name: Install dependencies
@@ -540,11 +543,13 @@ En sade **GitHub Actions** adımı:
     npx wait-on http://localhost:3000
 - name: Run API tests
   run: |
-    npx newman run examples/testing/postman/postman-collection.json \
-      -e examples/testing/postman/postman-environment.json --bail
+    npx postman-cli collection run examples/testing/postman/postman-collection.json \
+      -e examples/testing/postman/postman-environment.json
 ```
 
-Sıfırdan farklı bir çıkış kodu (herhangi bir başarısız test) pipeline'ı kırar.
+Başarısız olan herhangi bir test komutun `1` ile çıkmasını sağlar, bu da pipeline'ı kırar. Bunun için `--bail` gerekmez; o yalnızca çalıştırmayı ilk hatada durdurur.
+
+> **Newman** eski komut satırı aracıdır. Bu collection'ı hâlâ çalıştırır, ancak Postman dokümanı Newman'in [artık güncelleme ve düzeltme almayacağını](https://learning.postman.com/docs/collections/using-newman-cli/command-line-integration-with-newman/) söyler ve Postman CLI'a geçmeyi önerir. Burada kullanılan seçeneklerin adı aynıdır: `newman run file.json -e env.json` yerine `postman collection run file.json -e env.json` yazılır. Newman'in `htmlextra` reporter'ının yerini hazır gelen `html` reporter'ı alır.
 
 ---
 
@@ -562,32 +567,89 @@ Mock sunucu `ws://localhost:3000/ws` adresini açar. Desteklenenler:
 
 ### Postman'de bağlanmak
 
-1. **New** → **WebSocket Request** (Socket.IO değil, ham WebSocket).
+1. **New** → **WebSocket** (Socket.IO değil, ham WebSocket).
 2. URL: `{{wsUrl}}` (ya da `ws://localhost:3000/ws`) → **Connect**.
-3. **Messages** panelinde `welcome` mesajının geldiğini görürsünüz.
-4. **Compose** kutusundan şunu gönderin:
+3. `welcome` mesajı **Response** bölümüne düşer.
+4. Mesaj editöründe **JSON** seçip şunu gönderin:
    ```json
    { "type": "ping" }
    ```
    → bir `pong` döner. Fiyat ticker'ının akışını izlemek için `{ "type": "subscribe" }`, durdurmak için `{ "type": "unsubscribe" }` deneyin.
 
-### WebSocket mesajlarında assertion
+Sık gönderdiğiniz mesajları **Save** ile kaydedin; request'in **Saved messages** bölümünde kalırlar.
 
-WebSocket request'lerinin bir **on message** script'i vardır. Gelen her frame'i doğrulayın:
+### Neleri kontrol etmeli
+
+- **Bağlanma:** welcome mesajı geliyor mu?
+- **Gönder ve al:** `ping` karşılığında `pong` geliyor mu?
+- **Abone olma:** tick'ler doğru alanlar ve tiplerle gelmeye devam ediyor mu?
+- **Abonelikten çıkma:** tick'ler gerçekten duruyor mu?
+- **Bozuk mesaj:** bağlantı kapanmak yerine anlaşılır bir cevap geliyor mu?
+
+### WebSocket kontrollerini otomatikleştirmek
+
+Postman'in [WebSocket dokümanı](https://learning.postman.com/docs/use/send-requests/protocols/websocket/websocket-overview/) mesaj göndermeyi, kaydetmeyi ve görüntülemeyi anlatır; script ya da test anlatmaz. Bağlantıyı keşfetmek için Postman'i kullanın, otomatik kontrolü kodda yazın. `ws` paketiyle:
 
 ```javascript
-// Runs for every message received
-const msg = JSON.parse(pm.response.text());
+import WebSocket from "ws";
 
-if (msg.type === "tick") {
-  pm.test("Tick has a numeric price", function () {
-    pm.expect(msg.price).to.be.a("number").and.to.be.above(0);
-    pm.expect(msg.symbol).to.equal("ACME");
-  });
-}
+const ws = new WebSocket("ws://localhost:3000/ws");
+const timeout = setTimeout(() => {
+  console.error("No tick within 5 seconds");
+  process.exit(1);
+}, 5000);
+
+ws.on("open", () => ws.send(JSON.stringify({ type: "subscribe" })));
+
+ws.on("message", (raw) => {
+  const msg = JSON.parse(raw.toString());
+  if (msg.type !== "tick") return;      // skip welcome and subscribed
+
+  clearTimeout(timeout);
+  const ok = msg.symbol === "ACME" && typeof msg.price === "number" && msg.price > 0;
+  console.log(ok ? "Tick is valid" : "Bad tick", msg);
+  ws.close();
+  process.exitCode = ok ? 0 : 1;
+});
 ```
 
+`examples/testing/postman/examples` içine `ws-check.mjs` olarak kaydedilirse `node ws-check.mjs` ile çalışır; hatalı tick'te ya da hiç tick gelmediğinde `1` ile çıkar.
+
 > Postman event tabanlı protokoller için **Socket.IO** ve **MQTT** request tiplerini de destekler. Yukarıdaki ham WebSocket tipi en basitidir ve bu mock'a uyar.
+
+---
+
+## Postman ve MCP
+
+MCP (Model Context Protocol), bir AI agent'ın dış araçları kullanmasının standart yoludur. Postman onunla iki yönde çalışır.
+
+### AI agent'ın Postman'i kullanması
+
+[Postman MCP sunucusu](https://learning.postman.com/docs/reference/postman-api/postman-mcp-server/overview/) Claude Code, Cursor ya da VS Code gibi bir agent'a workspace'lerinize, collection'larınıza ve environment'larınıza erişim verir. Claude Code için uzak sunucuyu ekleyip tarayıcıdan giriş yapın:
+
+```bash
+claude mcp add --transport http postman https://mcp.postman.com/minimal
+```
+
+Sonra düz cümleyle isteyin: *"Get User request'ine bir 404 testi ekle, Mock API collection'ını çalıştır ve neyin başarısız olduğunu söyle."*
+
+| | Uzak sunucu | Yerel sunucu |
+| --- | --- | --- |
+| Adres | `https://mcp.postman.com/minimal` | `npx @postman/postman-mcp-server` |
+| Giriş | OAuth ya da API key (AB sunucusu API key ister) | `POSTMAN_API_KEY` içinde API key |
+| `localhost`'taki API'yi çağırabilir mi | Hayır | Evet |
+
+Araç setini adres belirler: `/minimal` temel araçları içerir (collection çalıştırmak dahil), `/code` istemci kodu üretmek içindir, `/mcp` bütün araçları içerir. İşi gören en küçük seti yükleyin.
+
+- **Collection çalıştırmak gerçek request gönderir.** Collection kullanıcı siliyorsa kullanıcılar silinir. Test ortamına yönlendirin.
+- **Agent'ın yazdığı testleri okuyun.** İçinde kontrol olmayan bir `pm.test` her zaman geçer.
+- **API key'i repo'ya koymayın.** Key'i ele geçiren herkes workspace'lerinizi kullanabilir.
+
+> Collection repo'da dosya olarak duruyorsa agent doğrudan Postman CLI'ı da çalıştırabilir. Postman, kod yazan agent'lar için bunu önerir.
+
+### Kendi MCP sunucunu test etmek
+
+Bir MCP sunucusu yazıyorsanız Postman onu diğer API'ler gibi çağırabilir: **New → MCP**, bağlanın, bir araç seçin, argümanlarını doldurup çalıştırın. [MCP request'leri](https://learning.postman.com/docs/use/send-requests/protocols/mcp-requests/overview/) collection'a kaydedilebilir; WebSocket request'lerinden farklı olarak script'leri ve Collection Runner'ı destekler.
 
 ---
 
@@ -633,7 +695,8 @@ Ham JSON yerine çizilmiş bir tablo görmek için response'taki **Visualize** s
 - **`console.log` çıktısı** → **Postman Console**'u açın (`View → Show Postman Console` ya da sol alttaki terminal ikonu). Çözülmüş değişkenler ve gerçek header'lar dahil, gönderilen request'in tamamını gösterir.
 - **Testler geçiyor ama hiçbir şeyi kontrol etmiyor** → içinde `pm.expect` olmayan bir `pm.test` her zaman "geçer". Her testin gerçekten assertion yaptığından emin olun.
 - **Sandbox sınırları** → script'ler bir sandbox'ta çalışır: rastgele npm paketleri için `require` yoktur (`lodash`, `moment`, `ajv`, `cheerio` gibi seçilmiş bir set mevcuttur); dosya sistemine erişim yoktur.
-- **Newman başarısız testlere rağmen 0 ile çıkıyor** → doğru collection/environment'ı çalıştırdığınızdan emin olun; ilk hatada durmak ve CI için sıfırdan farklı çıkış kodu almak için `--bail` ekleyin.
+- **CI'da çıkış kodu** → başarısız olan herhangi bir test, `--bail` olsun olmasın zaten `1` ile çıkar. `--bail` yalnızca çalıştırmayı ilk hatada durdurur.
+- **Login token'ı kaydettiği hâlde 401** → token **collection**'a kaydedilmiş, ama seçili environment'ta boş bir `authToken` vardır. Environment daha dar scope olduğu için boş değer kazanır. Her değişkeni tek bir scope'ta tutun.
 
 ---
 

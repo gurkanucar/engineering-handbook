@@ -56,7 +56,7 @@ Each Postman request has two script slots:
 
 ```mermaid
 flowchart LR
-  A["Pre-request Script<br/>(build / sign)"] -- send --> B["HTTP / WS request"]
+  A["Pre-request Script<br/>(build / sign)"] -- send --> B["HTTP request"]
   B -- receive --> C["Post-response Script (Tests)<br/>(assert & extract)"]
 ```
 
@@ -357,14 +357,14 @@ In **Login → Tests**:
 
 ```javascript
 const res = pm.response.json();
-pm.collectionVariables.set("authToken", res.token);
+pm.environment.set("authToken", res.token);
 ```
 
 In **Get Users → Tests** (capture the first id):
 
 ```javascript
 const res = pm.response.json();
-if (res.users.length) pm.collectionVariables.set("userId", res.users[0].id);
+if (res.users.length) pm.environment.set("userId", res.users[0].id);
 ```
 
 In **Update User → URL**: `{{baseUrl}}/users/{{userId}}` — no manual copy/paste.
@@ -382,7 +382,7 @@ if (pm.response.code === 401) {
 }
 ```
 
-> `setNextRequest` only affects the Collection Runner / Newman, not single **Send** clicks.
+> `setNextRequest` only affects the Collection Runner and command-line runs, not single **Send** clicks.
 
 ---
 
@@ -452,7 +452,7 @@ Scripts set on a **collection** or **folder** run for *every* request inside it 
 **Collection → Scripts → Pre-request** (set the bearer header once for all requests):
 
 ```javascript
-const token = pm.collectionVariables.get("authToken");
+const token = pm.environment.get("authToken");
 if (token) {
   pm.request.headers.upsert({ key: "Authorization", value: "Bearer " + token });
 }
@@ -508,28 +508,31 @@ pm.test("Status matches data row", function () {
 });
 ```
 
-### Newman (CLI / CI)
+### Postman CLI (terminal and CI)
 
-[Newman](https://github.com/postmanlabs/newman) runs collections from the terminal — the key to API tests in CI. The commands below are run from `examples/testing/postman`.
+The [Postman CLI](https://learning.postman.com/docs/postman-cli/postman-cli-overview/) runs the same collection from the terminal, so the tests can run in CI. Running a local collection file needs no login. The commands below are run from `examples/testing/postman`.
 
 ```bash
 # Install
-pnpm add -g newman newman-reporter-htmlextra
+npm install -g postman-cli
 
 # Run with the environment file
-newman run postman-collection.json \
-  -e postman-environment.json \
-  --reporters cli,htmlextra \
-  --reporter-htmlextra-export report.html
+postman collection run postman-collection.json -e postman-environment.json
 
 # Data-driven
-newman run postman-collection.json -e postman-environment.json -d data.csv
+postman collection run postman-collection.json -e postman-environment.json -d data.csv
 
-# Fail-fast and bail on first failure (good for CI gates)
-newman run postman-collection.json -e postman-environment.json --bail
+# Write HTML and JUnit reports
+postman collection run postman-collection.json -e postman-environment.json \
+  -r cli,html,junit \
+  --reporter-html-export report.html \
+  --reporter-junit-export report.xml
+
+# Stop at the first failure
+postman collection run postman-collection.json -e postman-environment.json --bail
 ```
 
-Minimal **GitHub Actions** step:
+Minimal **GitHub Actions** steps:
 
 ```yaml
 - name: Install dependencies
@@ -540,11 +543,13 @@ Minimal **GitHub Actions** step:
     npx wait-on http://localhost:3000
 - name: Run API tests
   run: |
-    npx newman run examples/testing/postman/postman-collection.json \
-      -e examples/testing/postman/postman-environment.json --bail
+    npx postman-cli collection run examples/testing/postman/postman-collection.json \
+      -e examples/testing/postman/postman-environment.json
 ```
 
-A non-zero exit code (any failed test) fails the pipeline.
+Any failed test makes the command exit with `1`, and that fails the pipeline. `--bail` is not needed for this; it only stops the run at the first failure.
+
+> **Newman** is the older command-line runner. It still runs this collection, but Postman's docs say it [won't receive updates or fixes](https://learning.postman.com/docs/collections/using-newman-cli/command-line-integration-with-newman/) and recommend moving to the Postman CLI. The options used here keep their names: `newman run file.json -e env.json` becomes `postman collection run file.json -e env.json`. Newman's `htmlextra` reporter is replaced by the built-in `html` reporter.
 
 ---
 
@@ -562,32 +567,89 @@ The mock server exposes `ws://localhost:3000/ws`. It supports:
 
 ### Connect in Postman
 
-1. **New** → **WebSocket Request** (raw WebSocket, not Socket.IO).
+1. **New** → **WebSocket** (raw WebSocket, not Socket.IO).
 2. URL: `{{wsUrl}}` (or `ws://localhost:3000/ws`) → **Connect**.
-3. You'll see the `welcome` message arrive in the **Messages** panel.
-4. In the **Compose** box, send:
+3. The `welcome` message arrives in the **Response** pane.
+4. In the message editor, choose **JSON** and send:
    ```json
    { "type": "ping" }
    ```
    → a `pong` comes back. Try `{ "type": "subscribe" }` to watch the price ticker stream in, then `{ "type": "unsubscribe" }` to stop it.
 
-### Asserting WebSocket messages
+Save messages you send often with **Save**; they stay with the request under **Saved messages**.
 
-WebSocket requests have an **on message** script. Validate each incoming frame:
+### What to check
+
+- **Connect:** does the welcome message arrive?
+- **Send and receive:** does `ping` get a `pong`?
+- **Subscribe:** do ticks keep coming, with the right fields and types?
+- **Unsubscribe:** do the ticks really stop?
+- **Bad input:** does a broken message get a clear answer instead of closing the connection?
+
+### Automating WebSocket checks
+
+Postman's [WebSocket docs](https://learning.postman.com/docs/use/send-requests/protocols/websocket/websocket-overview/) describe sending, saving and viewing messages, but no scripts or tests. Use Postman to explore the connection, and put the automated check in code. With the `ws` package:
 
 ```javascript
-// Runs for every message received
-const msg = JSON.parse(pm.response.text());
+import WebSocket from "ws";
 
-if (msg.type === "tick") {
-  pm.test("Tick has a numeric price", function () {
-    pm.expect(msg.price).to.be.a("number").and.to.be.above(0);
-    pm.expect(msg.symbol).to.equal("ACME");
-  });
-}
+const ws = new WebSocket("ws://localhost:3000/ws");
+const timeout = setTimeout(() => {
+  console.error("No tick within 5 seconds");
+  process.exit(1);
+}, 5000);
+
+ws.on("open", () => ws.send(JSON.stringify({ type: "subscribe" })));
+
+ws.on("message", (raw) => {
+  const msg = JSON.parse(raw.toString());
+  if (msg.type !== "tick") return;      // skip welcome and subscribed
+
+  clearTimeout(timeout);
+  const ok = msg.symbol === "ACME" && typeof msg.price === "number" && msg.price > 0;
+  console.log(ok ? "Tick is valid" : "Bad tick", msg);
+  ws.close();
+  process.exitCode = ok ? 0 : 1;
+});
 ```
 
+Saved as `ws-check.mjs` in `examples/testing/postman/examples`, it runs with `node ws-check.mjs` and exits with `1` on a bad tick or when no tick arrives.
+
 > Postman also supports **Socket.IO** and **MQTT** request types for event-based protocols. The raw WebSocket type above is the simplest and matches this mock.
+
+---
+
+## Postman and MCP
+
+MCP (Model Context Protocol) is the standard way for an AI agent to use outside tools. Postman works with it in two directions.
+
+### Let an AI agent use Postman
+
+The [Postman MCP server](https://learning.postman.com/docs/reference/postman-api/postman-mcp-server/overview/) gives an agent such as Claude Code, Cursor or VS Code access to your workspaces, collections and environments. For Claude Code, add the remote server and sign in through the browser:
+
+```bash
+claude mcp add --transport http postman https://mcp.postman.com/minimal
+```
+
+Then ask in plain language: *"Add a 404 test to the Get User request, run the Mock API collection and tell me what failed."*
+
+| | Remote server | Local server |
+| --- | --- | --- |
+| Address | `https://mcp.postman.com/minimal` | `npx @postman/postman-mcp-server` |
+| Sign-in | OAuth, or an API key (the EU server needs an API key) | API key in `POSTMAN_API_KEY` |
+| Can call an API on `localhost` | No | Yes |
+
+The address picks the tool set: `/minimal` has the essentials, including running a collection, `/code` is for generating client code, and `/mcp` has every tool. Load the smallest set that does the job.
+
+- **Running a collection sends real requests.** If it deletes users, they are deleted. Point it at a test environment.
+- **Read the tests the agent writes.** A `pm.test` without a check always passes.
+- **Keep the API key out of the repo.** Anyone who has it can use your workspaces.
+
+> In a repository with the collection as a file, an agent can also run the Postman CLI directly. Postman recommends that for coding agents.
+
+### Test your own MCP server
+
+If you are building an MCP server, Postman can call it like any other API: **New → MCP**, connect, choose a tool, fill in its arguments and run it. [MCP requests](https://learning.postman.com/docs/use/send-requests/protocols/mcp-requests/overview/) can be saved in a collection, and unlike WebSocket requests they support scripts and the Collection Runner.
 
 ---
 
@@ -633,7 +695,8 @@ Open the **Visualize** tab on the response to see a rendered table instead of ra
 - **`console.log` output** → open the **Postman Console** (`View → Show Postman Console`, or the bottom-left terminal icon). It shows the full sent request, including resolved variables and real headers.
 - **Tests pass but assert nothing** → a `pm.test` with no `pm.expect` inside always "passes". Make sure each test actually asserts.
 - **Sandbox limits** → scripts run in a sandbox: no `require` for arbitrary npm packages (a curated set like `lodash`, `moment`, `ajv`, `cheerio` is available); no filesystem access.
-- **Newman exits 0 even with failures** → make sure you're on the failing collection/env; add `--bail` to stop on first failure and surface a non-zero exit for CI.
+- **Exit code in CI** → any failed test already exits with `1`, with or without `--bail`. `--bail` only stops the run at the first failure.
+- **401 even though Login saved the token** → the token was saved to the **collection**, but the selected environment has an empty `authToken`. The environment is narrower, so the empty value wins. Keep each variable in one scope.
 
 ---
 

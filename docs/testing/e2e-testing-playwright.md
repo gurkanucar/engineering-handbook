@@ -443,13 +443,13 @@ A failed assertion exits non-zero and fails the job.
 
 The Postman side of this comparison is covered in [api-testing-postman.md](api-testing-postman.md).
 
-| | Postman / Newman | Playwright |
+| | Postman | Playwright |
 | --- | --- | --- |
 | Best at | Quick API exploration, shareable collections | Code-first API **and** browser E2E |
 | Auth reuse | Token saved to env var in a test script | Worker fixture (API) / `storageState` (UI) |
 | Assertions | Chai (`pm.expect`) | Playwright `expect` (auto-retry on UI) |
 | Lives as | JSON collection + env | Versioned `.js`/`.ts` in your repo |
-| CI | `newman run ...` | `playwright test` |
+| CI | `postman collection run ...` | `playwright test` |
 | Browser/UI | ✗ | ✓ (the headline feature) |
 
 They complement each other: keep Postman for manual poking and quick contract checks; use Playwright when you want tests in code, parallelism, and real-browser coverage. Both can hit the **same mock server** in this repo.

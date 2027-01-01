@@ -443,13 +443,13 @@ Başarısız bir assertion sıfır olmayan kodla çıkar ve job'ı başarısız 
 
 Karşılaştırmanın Postman tarafı [api-testing-postman.tr.md](api-testing-postman.tr.md) dokümanında anlatılır.
 
-| | Postman / Newman | Playwright |
+| | Postman | Playwright |
 | --- | --- | --- |
 | En iyi olduğu iş | Hızlı API keşfi, paylaşılabilir collection'lar | Kod öncelikli API **ve** tarayıcı E2E |
 | Session'ı yeniden kullanma | Token, test script'inde environment variable'ına kaydedilir | Worker fixture (API) / `storageState` (UI) |
 | Assertion'lar | Chai (`pm.expect`) | Playwright `expect` (UI'da otomatik retry eder) |
 | Nasıl saklanır | JSON collection + environment | Repo'da versiyonlanan `.js`/`.ts` dosyaları |
-| CI | `newman run ...` | `playwright test` |
+| CI | `postman collection run ...` | `playwright test` |
 | Tarayıcı/UI | ✗ | ✓ (öne çıkan özelliği) |
 
 İkisi birbirini tamamlar: elle kurcalama ve hızlı sözleşme kontrolleri için Postman'i tutun; testleri kodda, paralel ve gerçek tarayıcı kapsamıyla istediğinizde Playwright'ı kullanın. İkisi de bu repo'daki **aynı mock sunucuya** istek atabilir.
