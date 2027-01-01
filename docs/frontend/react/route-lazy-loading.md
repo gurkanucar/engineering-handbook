@@ -63,7 +63,7 @@ const PostDetailPage = lazy(async () => ({
 }))
 ```
 
-Importing `@/features/posts/pages` makes the barrel load every page it re-exports. The list, detail, and edit routes then collapse into the same chunk even though each call uses `lazy`. Barrels remain useful to expose a feature API to normal consumers (see [Feature Architecture](feature-architecture.md)); route boundaries must point at the leaf page file.
+A barrel that exports pages loads every page it re-exports. The list, detail, and edit routes then collapse into the same chunk even though each call uses `lazy`, so `pages` has no barrel and the feature root does not export pages. Barrels remain useful to expose a feature API to normal consumers (see [Feature Architecture](feature-architecture.md)); route boundaries must point at the leaf page file.
 
 If a page uses a default export, the shorter form is enough:
 
@@ -107,13 +107,32 @@ Application child routes use the content-area variant:
 }
 ```
 
-`RouteLoading` uses the UI library's spinner (for example Ant Design `Spin`), reads its status text from the active locale, has a live-region status for assistive technology, and is centered by application layout CSS. It contains no artificial delay: on a fast connection the fallback may appear only briefly or not be perceptible.
+`RouteLoading` uses the UI library's spinner (for example shadcn/ui `Spinner`), reads its status text from the active locale, has a live-region status for assistive technology, and is centered by application layout CSS. It contains no artificial delay: on a fast connection the fallback may appear only briefly or not be perceptible.
 
 ## What Suspense covers
 
 This setup activates when React waits for lazy component code. It does not automatically track arbitrary requests started in an effect or click handler. Data loading needs a Suspense-enabled data source or an explicit loading state appropriate to that request (see [Server State with TanStack Query](server-state-tanstack-query.md)).
 
 Rejected dynamic imports propagate to the nearest error boundary. The route tree therefore keeps `errorElement` recovery screens alongside its Suspense loading states. See [Error Handling](error-handling.md).
+
+## After a new deployment
+
+Chunk names contain a content hash, so a new release replaces them. A tab that was opened before the release still asks for the old names, and the next lazy route it opens fails to load. Vite emits `vite:preloadError` for this case. Reload the page once, so the browser gets the new `index.html` and the new chunk names:
+
+```ts
+// src/main.tsx
+const RELOAD_KEY = 'chunk-reload-at'
+
+window.addEventListener('vite:preloadError', () => {
+  const lastReload = Number(sessionStorage.getItem(RELOAD_KEY))
+  if (Date.now() - lastReload < 10_000) return
+
+  sessionStorage.setItem(RELOAD_KEY, String(Date.now()))
+  window.location.reload()
+})
+```
+
+The time check prevents an endless reload when the chunk is really missing; the second failure stays on the error screen. This only works when the server answers `404` for a missing asset and does not cache `index.html`; see [Docker and Nginx Deployment](docker-nginx-deployment.md).
 
 ## Testing lazy routes
 
@@ -142,3 +161,4 @@ Use `findBy...` for the first assertion after initial rendering or navigation. O
 - [React: Suspense](https://react.dev/reference/react/Suspense)
 - [React Router: createBrowserRouter](https://api.reactrouter.com/v8/functions/react-router.createBrowserRouter.html)
 - [Vite: Dynamic import](https://vite.dev/guide/features.html#dynamic-import)
+- [Vite: Load Error Handling](https://vite.dev/guide/build.html#load-error-handling)

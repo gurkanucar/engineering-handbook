@@ -40,7 +40,7 @@ Every page module is loaded on demand with React `lazy`. A route-level `Suspense
 
 ## Not-found route
 
-Unknown URLs render a standalone not-found page (for example an Ant Design `Result` with status `404`) with a router-powered home action. The catch-all `*` route sits outside the application layout, so a missing page never mounts the sidebar, header, or footer.
+Unknown URLs render a standalone not-found page (for example built with shadcn/ui `Empty`) with a router-powered home action. The catch-all `*` route sits outside the application layout, so a missing page never mounts the sidebar, header, or footer.
 
 ## Navigation
 
@@ -48,13 +48,52 @@ Use `Link` for normal links and `useNavigate` for navigation initiated by compon
 
 Tests use `createMemoryRouter` with the exported `routes` array, which keeps routing deterministic without changing the browser URL.
 
+## Page titles
+
+Every page sets its own title. Without it, all tabs, bookmarks and history entries have the same name. React 19 moves a `<title>` rendered anywhere in the tree into `<head>`, so no library is needed:
+
+```tsx
+export function OrderDetailPage() {
+  const messages = useMessages()
+
+  return (
+    <>
+      <title>{`${messages.orders.detailTitle} — ${env.appName}`}</title>
+      {/* page content */}
+    </>
+  )
+}
+```
+
+Pass one string, not text mixed with expressions. Render exactly one `<title>` per page. The title in `index.html` stays as the default while the first page loads; see [Branding and Favicons](branding-and-favicons.md).
+
+## Scroll position
+
+The browser does not scroll to the top on client-side navigation, so a new page can open halfway down. Render `ScrollRestoration` once, in a layout route above all others. New pages start at the top, and the back button returns to the old position:
+
+```tsx
+import { Outlet, ScrollRestoration } from 'react-router'
+
+export function RootLayout() {
+  return (
+    <>
+      <Outlet />
+      <ScrollRestoration />
+    </>
+  )
+}
+```
+
+When a filter or tab only changes the URL, keep the position with `setSearchParams(nextParams, { preventScrollReset: true })`.
+
 ## Adding a page
 
 1. Create the page under `src/pages` (or the owning feature's `pages` folder).
 2. Declare a top-level lazy import and add the page to the exported `routes` array, under the correct layout route.
 3. Add its label and title to every locale file. See [Internationalization](internationalization.md).
 4. Add a matching navigation item in the layout component when the page is user-facing.
-5. Add a route-level test.
+5. Render the page's `<title>`.
+6. Add a route-level test.
 
 ## Production server
 
@@ -64,5 +103,7 @@ In production, the web server must rewrite unknown application paths such as `/s
 
 - [React Router: Data mode installation](https://reactrouter.com/start/data/installation)
 - [React Router: RouterProvider](https://reactrouter.com/api/data-routers/RouterProvider)
+- [React Router: ScrollRestoration](https://reactrouter.com/api/components/ScrollRestoration)
+- [React: `<title>`](https://react.dev/reference/react-dom/components/title)
 - [React: lazy](https://react.dev/reference/react/lazy)
 - [React: Suspense](https://react.dev/reference/react/Suspense)

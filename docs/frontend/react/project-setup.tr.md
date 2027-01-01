@@ -56,12 +56,33 @@ pnpm dev
 
 Vite, lokal geliştirme adresini terminale yazar. Bu adres genellikle `http://localhost:5173` olur.
 
-## 5. Projeyi doğrulayın
+## 5. Proje script'lerini tanımlayın
 
-Linter'ı çalıştırın:
+Şablon yalnızca `dev`, `build`, `lint` ve `preview` script'leriyle gelir. Diğer dokümanlar ve CI ayrıca `check` komutunu ve her environment için ayrı bir build komutunu kullanır; bunlar `package.json` içinde tanımlanır:
+
+```json
+{
+  "scripts": {
+    "dev": "vite",
+    "lint": "oxlint",
+    "typecheck": "tsc -b",
+    "check": "pnpm lint && pnpm typecheck",
+    "build": "pnpm build:production",
+    "build:development": "tsc -b && vite build --mode development",
+    "build:production": "tsc -b && vite build --mode production",
+    "preview": "vite preview"
+  }
+}
+```
+
+Şablon başka bir linter ürettiyse onun `lint` komutu korunur. [Test](testing.tr.md) dokümanı test çalıştırmayı `check` komutuna ekler.
+
+## 6. Projeyi doğrulayın
+
+Linter'ı ve tip kontrolünü çalıştırın:
 
 ```bash
-pnpm lint
+pnpm check
 ```
 
 Production build'i oluşturun:

@@ -73,6 +73,7 @@ These values are public browser configuration and must never contain private cre
 `docker/nginx.conf` provides:
 
 - `try_files $uri $uri/ /index.html` for React Router deep-link fallback;
+- a real `404` for missing files under `/assets/`;
 - long-lived caching for hashed static assets;
 - no-cache behavior for `index.html`;
 - gzip compression;
@@ -91,6 +92,29 @@ flowchart TD
     I --> RR["React Router renders the route"]
 ```
 
+### Missing assets must return 404
+
+The fallback is for application routes, not for build files. If it also covers `/assets/`, a browser that asks for a chunk from the previous release gets `index.html` with status `200`. The browser then refuses to run HTML as JavaScript, and the page breaks with a confusing MIME type error. With a long-lived cache header on that path, the wrong answer can even stay in the browser cache. Give assets their own block without the fallback:
+
+```nginx
+location /assets/ {
+  try_files $uri =404;
+  add_header Cache-Control "public, max-age=31536000, immutable";
+}
+
+location = /index.html {
+  add_header Cache-Control "no-cache";
+}
+
+location / {
+  try_files $uri $uri/ /index.html;
+}
+```
+
+A `404` also gives the client a clear signal to reload once; see [After a new deployment](route-lazy-loading.md#after-a-new-deployment).
+
+nginx inherits `add_header` only when a block defines none of its own, so repeat the security headers in each of these blocks; see [Frontend Security](../../security/frontend-security.md).
+
 ## The same fallback on a static host
 
 Nginx is one way to serve the build; dropping `dist/` on a static host is another, and that host has no `try_files`. `public/_redirects` states the same rule in the format Netlify and Cloudflare Pages read:
@@ -101,14 +125,24 @@ Nginx is one way to serve the build; dropping `dist/` on a static host is anothe
 
 It ships as a static asset, so it costs nothing on the Nginx path and is simply there if the build is ever deployed that way instead. `200` rather than a redirect matters: a 302 would rewrite the address bar, and list pages keep their filters in the URL (see [URL Search Parameters for List State](url-search-params.md)).
 
+This rule also answers missing assets with `index.html`. On Netlify, put a more specific rule above it and add a `404.html` page:
+
+```text
+/assets/*  /404.html    404
+/*         /index.html  200
+```
+
+Cloudflare Pages does not support rules with status `404`. There, rely on the one-time reload in the client.
+
 ## Verification
 
 ```bash
 curl --fail http://localhost:8080/healthz
-curl --fail http://localhost:8080/products?q=phone
+curl --fail 'http://localhost:8080/products?q=phone'
+curl -o /dev/null -w '%{http_code}\n' http://localhost:8080/assets/missing.js
 ```
 
-The first response should be `ok`; the second should return the application HTML.
+The first response should be `ok`; the second should return the application HTML; the third should print `404`.
 
 ## References
 

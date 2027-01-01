@@ -78,11 +78,11 @@ Each component's documentation has three tabs (`/docs/components/base/...`, `/ra
 
 ```tsx
 // Base UI
-<DialogTrigger render={<Button variant="outline" />}>Düzenle</DialogTrigger>
-<Button render={<a href="/docs" />} nativeButton={false}>Dokümanlar</Button>
+<DialogTrigger render={<Button variant="outline" />}>Edit</DialogTrigger>
+<Button render={<a href="/docs" />} nativeButton={false}>Docs</Button>
 
 // Radix
-<DialogTrigger asChild><Button variant="outline">Düzenle</Button></DialogTrigger>
+<DialogTrigger asChild><Button variant="outline">Edit</Button></DialogTrigger>
 ```
 
 ### 2.4 Read the project context
@@ -253,14 +253,14 @@ These rules are the same as shadcn's own agent rules; code that violates them is
 ```tsx
 // Wrong
 <div className="space-y-4">
-  <button className="bg-blue-500 text-white px-3 py-2 rounded">{loading ? "..." : "Kaydet"}</button>
+  <button className="bg-blue-500 text-white px-3 py-2 rounded">{loading ? "..." : "Save"}</button>
 </div>
 
 // Right
 <div className="flex flex-col gap-4">
   <Button disabled={isPending}>
     {isPending ? <Spinner data-icon="inline-start" /> : <SaveIcon data-icon="inline-start" />}
-    Kaydet
+    Save
   </Button>
 </div>
 ```
@@ -380,47 +380,47 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarRail } fr
 
 // The menu is defined in one place; role-based hiding is filtered here.
 const data = {
-  user: { name: "Gürkan", email: "admin@example.com", avatar: "/avatars/me.png" },
+  user: { name: "Admin", email: "admin@example.com", avatar: "/avatars/me.png" },
   teams: [
-    { name: "Ana Şirket", logo: BuildingIcon, plan: "Enterprise" },
-    { name: "Mağaza", logo: StoreIcon, plan: "Pro" },
+    { name: "Main Company", logo: BuildingIcon, plan: "Enterprise" },
+    { name: "Store", logo: StoreIcon, plan: "Pro" },
   ],
   navMain: [
     { title: "Dashboard", url: "/dashboard", icon: LayoutDashboardIcon, isActive: true },
     {
-      title: "Siparişler",
+      title: "Orders",
       url: "/orders",
       icon: ShoppingCartIcon,
       items: [
-        { title: "Tüm siparişler", url: "/orders" },
-        { title: "İadeler", url: "/orders/returns" },
-        { title: "Kargo", url: "/orders/shipments" },
+        { title: "All orders", url: "/orders" },
+        { title: "Returns", url: "/orders/returns" },
+        { title: "Shipping", url: "/orders/shipments" },
       ],
     },
     {
-      title: "Kullanıcılar",
+      title: "Users",
       url: "/users",
       icon: UsersIcon,
       items: [
-        { title: "Liste", url: "/users" },
-        { title: "Roller", url: "/users/roles" },
-        { title: "Davetler", url: "/users/invites" },
+        { title: "List", url: "/users" },
+        { title: "Roles", url: "/users/roles" },
+        { title: "Invitations", url: "/users/invites" },
       ],
     },
     {
-      title: "Ayarlar",
+      title: "Settings",
       url: "/settings",
       icon: Settings2Icon,
       items: [
-        { title: "Genel", url: "/settings" },
-        { title: "Faturalama", url: "/settings/billing" },
-        { title: "Entegrasyonlar", url: "/settings/integrations" },
+        { title: "General", url: "/settings" },
+        { title: "Billing", url: "/settings/billing" },
+        { title: "Integrations", url: "/settings/integrations" },
       ],
     },
   ],
   navSecondary: [
-    { title: "Yardım", url: "/help", icon: LifeBuoyIcon },
-    { title: "Ara", url: "#search", icon: SearchIcon },
+    { title: "Help", url: "/help", icon: LifeBuoyIcon },
+    { title: "Search", url: "#search", icon: SearchIcon },
   ],
 }
 
@@ -535,18 +535,18 @@ export default async function DashboardPage() {
 <AlertDialog>
   <AlertDialogTrigger render={<Button variant="destructive" />}>
     <Trash2Icon data-icon="inline-start" />
-    Sil
+    Delete
   </AlertDialogTrigger>
   <AlertDialogContent>
     <AlertDialogHeader>
-      <AlertDialogTitle>Sipariş silinsin mi?</AlertDialogTitle>
+      <AlertDialogTitle>Delete this order?</AlertDialogTitle>
       <AlertDialogDescription>
-        #1042 numaralı sipariş kalıcı olarak silinecek. Bu işlem geri alınamaz.
+        Order #1042 will be permanently deleted. This cannot be undone.
       </AlertDialogDescription>
     </AlertDialogHeader>
     <AlertDialogFooter>
-      <AlertDialogCancel>Vazgeç</AlertDialogCancel>
-      <AlertDialogAction variant="destructive" onClick={onDelete}>Sil</AlertDialogAction>
+      <AlertDialogCancel>Cancel</AlertDialogCancel>
+      <AlertDialogAction variant="destructive" onClick={onDelete}>Delete</AlertDialogAction>
     </AlertDialogFooter>
   </AlertDialogContent>
 </AlertDialog>
@@ -577,11 +577,11 @@ export function EditCustomer({ customer }: { customer: Customer }) {
   if (isDesktop) {
     return (
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogTrigger render={<Button variant="outline" />}>Düzenle</DialogTrigger>
+        <DialogTrigger render={<Button variant="outline" />}>Edit</DialogTrigger>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Müşteriyi düzenle</DialogTitle>
-            <DialogDescription>Değişiklikler kaydettiğinde uygulanır.</DialogDescription>
+            <DialogTitle>Edit customer</DialogTitle>
+            <DialogDescription>Changes apply when you save.</DialogDescription>
           </DialogHeader>
           <CustomerForm customer={customer} onDone={() => setOpen(false)} />
         </DialogContent>
@@ -590,11 +590,11 @@ export function EditCustomer({ customer }: { customer: Customer }) {
   }
   return (
     <Drawer open={open} onOpenChange={setOpen}>
-      <DrawerTrigger render={<Button variant="outline" />}>Düzenle</DrawerTrigger>
+      <DrawerTrigger render={<Button variant="outline" />}>Edit</DrawerTrigger>
       <DrawerContent>
         <DrawerHeader className="text-left">
-          <DrawerTitle>Müşteriyi düzenle</DrawerTitle>
-          <DrawerDescription>Değişiklikler kaydettiğinde uygulanır.</DrawerDescription>
+          <DrawerTitle>Edit customer</DrawerTitle>
+          <DrawerDescription>Changes apply when you save.</DrawerDescription>
         </DrawerHeader>
         <CustomerForm customer={customer} className="px-4" onDone={() => setOpen(false)} />
       </DrawerContent>
@@ -635,16 +635,16 @@ import { Toaster } from "@/components/ui/toast"
 // usage
 import { toast } from "@/components/ui/toast"
 
-toast.add({ title: "Sipariş kaydedildi", type: "success" })
+toast.add({ title: "Order saved", type: "success" })
 toast.add({
-  title: "Kayıt silindi",
+  title: "Record deleted",
   description: "#1042",
-  actionProps: { children: "Geri al", onClick: undo },
+  actionProps: { children: "Undo", onClick: undo },
 })
 toast.promise(saveOrder(values), {
-  loading: { title: "Kaydediliyor..." },
-  success: { title: "Kaydedildi" },
-  error: { title: "Kaydedilemedi" },
+  loading: { title: "Saving..." },
+  success: { title: "Saved" },
+  error: { title: "Could not save" },
 })
 ```
 
@@ -655,15 +655,15 @@ Rule: a toast is only for temporary information. An error the user must fix is s
 ```tsx
 <DropdownMenu>
   <Tooltip>
-    <TooltipTrigger render={<DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label="Aksiyonlar" />} />}>
+    <TooltipTrigger render={<DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label="Actions" />} />}>
       <MoreHorizontalIcon />
     </TooltipTrigger>
-    <TooltipContent>Aksiyonlar</TooltipContent>
+    <TooltipContent>Actions</TooltipContent>
   </Tooltip>
   <DropdownMenuContent align="end">
     <DropdownMenuGroup>
-      <DropdownMenuItem onClick={onView}>Görüntüle</DropdownMenuItem>
-      <DropdownMenuItem onClick={onEdit}>Düzenle</DropdownMenuItem>
+      <DropdownMenuItem onClick={onView}>View</DropdownMenuItem>
+      <DropdownMenuItem onClick={onEdit}>Edit</DropdownMenuItem>
       <DropdownMenuItem onClick={onCopyId}>
         ID'yi kopyala
         <DropdownMenuShortcut>⌘C</DropdownMenuShortcut>
@@ -671,7 +671,7 @@ Rule: a toast is only for temporary information. An error the user must fix is s
     </DropdownMenuGroup>
     <DropdownMenuSeparator />
     <DropdownMenuGroup>
-      <DropdownMenuItem variant="destructive" onClick={onAskDelete}>Sil</DropdownMenuItem>
+      <DropdownMenuItem variant="destructive" onClick={onAskDelete}>Delete</DropdownMenuItem>
     </DropdownMenuGroup>
   </DropdownMenuContent>
 </DropdownMenu>
@@ -702,17 +702,17 @@ export function CommandMenu() {
 
   return (
     <CommandDialog open={open} onOpenChange={setOpen}>
-      <CommandInput placeholder="Sayfa veya komut ara..." />
+      <CommandInput placeholder="Search pages or commands..." />
       <CommandList>
-        <CommandEmpty>Sonuç yok.</CommandEmpty>
-        <CommandGroup heading="Sayfalar">
+        <CommandEmpty>No results.</CommandEmpty>
+        <CommandGroup heading="Pages">
           <CommandItem onSelect={() => go("/dashboard")}><LayoutDashboardIcon />Dashboard</CommandItem>
-          <CommandItem onSelect={() => go("/orders")}><ShoppingCartIcon />Siparişler</CommandItem>
+          <CommandItem onSelect={() => go("/orders")}><ShoppingCartIcon />Orders</CommandItem>
         </CommandGroup>
         <CommandSeparator />
-        <CommandGroup heading="Aksiyonlar">
+        <CommandGroup heading="Actions">
           <CommandItem onSelect={() => go("/orders/new")}>
-            <PlusIcon />Yeni sipariş<CommandShortcut>⌘N</CommandShortcut>
+            <PlusIcon />New order<CommandShortcut>⌘N</CommandShortcut>
           </CommandItem>
         </CommandGroup>
       </CommandList>
@@ -740,7 +740,7 @@ if (error) {
   return (
     <Alert variant="destructive">
       <AlertCircleIcon />
-      <AlertTitle>Siparişler yüklenemedi</AlertTitle>
+      <AlertTitle>Orders could not be loaded</AlertTitle>
       <AlertDescription>{error.message}</AlertDescription>
     </Alert>
   )
@@ -751,11 +751,11 @@ if (orders.length === 0) {
     <Empty>
       <EmptyHeader>
         <EmptyMedia variant="icon"><InboxIcon /></EmptyMedia>
-        <EmptyTitle>Henüz sipariş yok</EmptyTitle>
-        <EmptyDescription>İlk sipariş geldiğinde burada görünecek.</EmptyDescription>
+        <EmptyTitle>No orders yet</EmptyTitle>
+        <EmptyDescription>Your first order will appear here.</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <Button render={<a href="/orders/new" />} nativeButton={false}>Sipariş oluştur</Button>
+        <Button render={<a href="/orders/new" />} nativeButton={false}>Create order</Button>
       </EmptyContent>
     </Empty>
   )
@@ -795,7 +795,7 @@ export function DatePicker({ value, onChange }: { value?: Date; onChange: (d?: D
         }
       >
         <CalendarIcon data-icon="inline-start" />
-        {value ? format(value, "d MMMM yyyy", { locale: tr }) : "Tarih seç"}
+        {value ? format(value, "d MMMM yyyy", { locale: tr }) : "Pick a date"}
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align="start">
         <Calendar
@@ -821,7 +821,7 @@ export function DateRangePicker({ value, onChange }: { value?: DateRange; onChan
     ? value.to
       ? `${format(value.from, "dd.MM.yyyy")} – ${format(value.to, "dd.MM.yyyy")}`
       : format(value.from, "dd.MM.yyyy")
-    : "Tarih aralığı seç"
+    : "Pick a date range"
 
   return (
     <Popover>
@@ -845,7 +845,7 @@ export function DateRangePicker({ value, onChange }: { value?: DateRange; onChan
 }
 ```
 
-In reports, preset ranges ("Son 7 gün", "Bu ay", "Geçen ay" — last 7 days, this month, last month) are added inside the Popover next to the calendar as a list of `Button variant="ghost"`; in the dashboard chart, `ToggleGroup` (desktop) + `Select` (mobile) are used (the `ChartAreaInteractive` example in dashboard-01).
+In reports, preset ranges ("Last 7 days", "This month", "Last month") are added inside the Popover next to the calendar as a list of `Button variant="ghost"`; in the dashboard chart, `ToggleGroup` (desktop) + `Select` (mobile) are used (the `ChartAreaInteractive` example in dashboard-01).
 
 ### 8.3 Date + time
 
@@ -870,10 +870,10 @@ export function DateTimePicker({ value, onChange }: { value?: Date; onChange: (d
   return (
     <FieldGroup className="flex-row">
       <Field>
-        <FieldLabel htmlFor="date">Tarih</FieldLabel>
+        <FieldLabel htmlFor="date">Date</FieldLabel>
         <Popover>
           <PopoverTrigger render={<Button id="date" variant="outline" className="w-44 justify-between font-normal" />}>
-            {value ? format(value, "dd.MM.yyyy") : "Tarih seç"}
+            {value ? format(value, "dd.MM.yyyy") : "Pick a date"}
             <ChevronDownIcon data-icon="inline-end" />
           </PopoverTrigger>
           <PopoverContent className="w-auto overflow-hidden p-0" align="start">
@@ -882,7 +882,7 @@ export function DateTimePicker({ value, onChange }: { value?: Date; onChange: (d
         </Popover>
       </Field>
       <Field className="w-28">
-        <FieldLabel htmlFor="time">Saat</FieldLabel>
+        <FieldLabel htmlFor="time">Time</FieldLabel>
         <Input
           id="time"
           type="time"
@@ -911,7 +911,7 @@ const slots = Array.from({ length: 20 }, (_, i) => {
 })
 
 <Select items={slots} value={slot} onValueChange={setSlot}>
-  <SelectTrigger className="w-32"><SelectValue placeholder="Saat" /></SelectTrigger>
+  <SelectTrigger className="w-32"><SelectValue placeholder="Time" /></SelectTrigger>
   <SelectContent>
     <SelectGroup>
       {slots.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
@@ -940,17 +940,17 @@ If a calendar with a list of taken/free slots next to it is needed: `Calendar` (
 
 ```tsx
 const statuses = [
-  { label: "Beklemede", value: "pending" },
-  { label: "Hazırlanıyor", value: "processing" },
-  { label: "Kargoda", value: "in_transit" },
-  { label: "Teslim edildi", value: "delivered" },
+  { label: "Pending", value: "pending" },
+  { label: "Processing", value: "processing" },
+  { label: "Shipped", value: "in_transit" },
+  { label: "Delivered", value: "delivered" },
 ]
 
 <Select items={statuses} value={status} onValueChange={setStatus}>
-  <SelectTrigger className="w-48"><SelectValue placeholder="Durum seç" /></SelectTrigger>
+  <SelectTrigger className="w-48"><SelectValue placeholder="Select a status" /></SelectTrigger>
   <SelectContent>
     <SelectGroup>
-      <SelectLabel>Sipariş durumu</SelectLabel>
+      <SelectLabel>Order status</SelectLabel>
       {statuses.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
     </SelectGroup>
   </SelectContent>
@@ -988,7 +988,7 @@ export function SelectField({ value, onValueChange, options, id, size, placehold
       id="remind"
       value={String(field.value)}
       onValueChange={(v) => field.onChange(Number(v))}
-      options={[0, 1, 3, 7].map((n) => ({ value: String(n), label: n === 0 ? "Gününde" : `${n} gün önce` }))}
+      options={[0, 1, 3, 7].map((n) => ({ value: String(n), label: n === 0 ? "On the day" : `${n} days before` }))}
     />
   )}
 />
@@ -999,12 +999,12 @@ Keep the `id` on the trigger so `FieldLabel htmlFor` still points at it.
 ### 9.2 Combobox (searchable)
 
 ```tsx
-const cities = ["İstanbul", "Ankara", "İzmir", "Bursa", "Antalya" /* ... */]
+const cities = ["Istanbul", "Ankara", "Izmir", "Bursa", "Antalya" /* ... */]
 
 <Combobox items={cities} value={city} onValueChange={setCity}>
-  <ComboboxInput placeholder="Şehir ara..." />
+  <ComboboxInput placeholder="Search cities..." />
   <ComboboxContent>
-    <ComboboxEmpty>Şehir bulunamadı.</ComboboxEmpty>
+    <ComboboxEmpty>No city found.</ComboboxEmpty>
     <ComboboxList>
       {(item) => <ComboboxItem key={item} value={item}>{item}</ComboboxItem>}
     </ComboboxList>
@@ -1022,10 +1022,10 @@ For a list of objects, pass `itemToStringValue={(c) => c.name}`; the form stores
     <ComboboxValue>
       {(values: string[]) => values.map((v) => <ComboboxChip key={v}>{v}</ComboboxChip>)}
     </ComboboxValue>
-    <ComboboxChipsInput placeholder="Etiket ekle..." />
+    <ComboboxChipsInput placeholder="Add a tag..." />
   </ComboboxChips>
   <ComboboxContent>
-    <ComboboxEmpty>Etiket yok.</ComboboxEmpty>
+    <ComboboxEmpty>No tags.</ComboboxEmpty>
     <ComboboxList>
       {(item) => <ComboboxItem key={item} value={item}>{item}</ComboboxItem>}
     </ComboboxList>
@@ -1039,7 +1039,7 @@ For a list of objects, pass `itemToStringValue={(c) => c.name}`; the form stores
 - A related checkbox/radio group uses `FieldSet` + `FieldLegend`.
 - Validation: `data-invalid` on the `Field`, `aria-invalid` on the control, message in `FieldError`. Disabled: `data-disabled` on the `Field`, `disabled` on the control.
 - Form library: **React Hook Form + Zod** (default). A project that uses TanStack Form follows shadcn's TanStack Form guide; the two are not mixed in the same project.
-- The schema is shared by client and server (`lib/schemas/<resource>.ts`); field errors returned by the server (`422`, see the [REST API Design Guide](../../api/rest/rest-api-design.md)) are written to the matching field with `form.setError(field, { message })`. For which layer each kind of validation belongs to, see [Feature Package Architecture](feature-architecture.md).
+- The schema is shared by client and server (`lib/schemas/<resource>.ts`); field errors returned by the server (`422`, see the [REST API Design Guide](../../api/rest/rest-api-design.md)) are written to the matching field with `showServerErrors`. For that helper, double submits and unsaved changes, see [Forms](forms.md). For which layer each kind of validation belongs to, see [Feature Package Architecture](feature-architecture.md).
 - While submitting, the submit button is `disabled` + `Spinner`.
 
 ```tsx
@@ -1047,35 +1047,38 @@ For a list of objects, pass `itemToStringValue={(c) => c.name}`; the form stores
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Controller, useForm } from "react-hook-form"
 import * as z from "zod"
+import { showServerErrors } from "@/lib/forms/show-server-errors"
 
 const schema = z.object({
-  name: z.string().min(2, "En az 2 karakter."),
-  email: z.email("Geçerli bir e-posta gir."),
-  role: z.enum(["admin", "editor", "viewer"], { message: "Rol seç." }),
-  startsAt: z.date({ message: "Başlangıç tarihi seç." }),
+  name: z.string().min(2, "At least 2 characters."),
+  email: z.email("Enter a valid email."),
+  role: z.enum(["admin", "editor", "viewer"], { message: "Select a role." }),
+  startsAt: z.date({ message: "Pick a start date." }),
   notifications: z.boolean(),
 })
 type Values = z.infer<typeof schema>
 
 const roles = [
-  { label: "Yönetici", value: "admin" },
-  { label: "Editör", value: "editor" },
-  { label: "Görüntüleyici", value: "viewer" },
+  { label: "Admin", value: "admin" },
+  { label: "Editor", value: "editor" },
+  { label: "Viewer", value: "viewer" },
 ]
 
 export function InviteForm() {
+  const inviteMember = useInviteMemberMutation()
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: { name: "", email: "", notifications: true },
   })
 
   async function onSubmit(values: Values) {
-    const res = await api.invite(values)
-    if (!res.ok) {
-      for (const err of res.errors ?? []) form.setError(err.field as keyof Values, { message: err.message })
+    try {
+      await inviteMember.mutateAsync(values)
+    } catch (error) {
+      showServerErrors(form, error, "The invitation could not be sent. Try again.")
       return
     }
-    toast.add({ title: "Davet gönderildi", type: "success" })
+    toast.add({ title: "Invitation sent", type: "success" })
     form.reset()
   }
 
@@ -1087,7 +1090,7 @@ export function InviteForm() {
           control={form.control}
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="name">Ad soyad</FieldLabel>
+              <FieldLabel htmlFor="name">Full name</FieldLabel>
               <Input {...field} id="name" aria-invalid={fieldState.invalid} />
               {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
             </Field>
@@ -1098,9 +1101,9 @@ export function InviteForm() {
           control={form.control}
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="email">E-posta</FieldLabel>
+              <FieldLabel htmlFor="email">Email</FieldLabel>
               <Input {...field} id="email" type="email" aria-invalid={fieldState.invalid} />
-              <FieldDescription>Davet bağlantısı bu adrese gider.</FieldDescription>
+              <FieldDescription>The invitation link goes to this address.</FieldDescription>
               {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
             </Field>
           )}
@@ -1110,9 +1113,9 @@ export function InviteForm() {
           control={form.control}
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
-              <FieldLabel>Rol</FieldLabel>
+              <FieldLabel>Role</FieldLabel>
               <Select items={roles} value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger aria-invalid={fieldState.invalid}><SelectValue placeholder="Rol seç" /></SelectTrigger>
+                <SelectTrigger aria-invalid={fieldState.invalid}><SelectValue placeholder="Select a role" /></SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
                     {roles.map((r) => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}
@@ -1128,7 +1131,7 @@ export function InviteForm() {
           control={form.control}
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
-              <FieldLabel>Başlangıç</FieldLabel>
+              <FieldLabel>Start date</FieldLabel>
               <DatePicker value={field.value} onChange={field.onChange} />
               {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
             </Field>
@@ -1140,18 +1143,21 @@ export function InviteForm() {
           render={({ field }) => (
             <Field orientation="horizontal">
               <FieldContent>
-                <FieldLabel htmlFor="notifications">E-posta bildirimleri</FieldLabel>
-                <FieldDescription>Yeni siparişlerde e-posta al.</FieldDescription>
+                <FieldLabel htmlFor="notifications">Email notifications</FieldLabel>
+                <FieldDescription>Get an email for new orders.</FieldDescription>
               </FieldContent>
               <Switch id="notifications" checked={field.value} onCheckedChange={field.onChange} />
             </Field>
           )}
         />
+        {form.formState.errors.root?.server && (
+          <FieldError>{form.formState.errors.root.server.message}</FieldError>
+        )}
         <Field orientation="horizontal">
-          <Button type="button" variant="outline" onClick={() => form.reset()}>Temizle</Button>
+          <Button type="button" variant="outline" onClick={() => form.reset()}>Clear</Button>
           <Button type="submit" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting && <Spinner data-icon="inline-start" />}
-            Davet gönder
+            Send invitation
           </Button>
         </Field>
       </FieldGroup>
@@ -1165,14 +1171,14 @@ export function InviteForm() {
 ```tsx
 <InputGroup>
   <InputGroupAddon><SearchIcon /></InputGroupAddon>
-  <InputGroupInput placeholder="Sipariş ara..." />
+  <InputGroupInput placeholder="Search orders..." />
   <InputGroupAddon align="inline-end"><Kbd>⌘K</Kbd></InputGroupAddon>
 </InputGroup>
 
 <InputGroup>
   <InputGroupInput readOnly value={apiKey} />
   <InputGroupAddon align="inline-end">
-    <InputGroupButton size="icon-xs" aria-label="Kopyala" onClick={() => copy(apiKey)}><CopyIcon /></InputGroupButton>
+    <InputGroupButton size="icon-xs" aria-label="Copy" onClick={() => copy(apiKey)}><CopyIcon /></InputGroupButton>
   </InputGroupAddon>
 </InputGroup>
 ```
@@ -1189,7 +1195,7 @@ export function InviteForm() {
 - File layout: `columns.tsx` (column definitions, `"use client"`), `data-table.tsx` (generic table), `page.tsx` (fetches the data).
 - Server-side pagination/sorting/filtering: the table state is written to the URL query (`?page=2&sort=-createdAt&status=pending`); the API contract follows the pagination rules in the [REST API Design Guide](../../api/rest/rest-api-design.md). Fetching 1000+ rows to the client and paginating on the client is forbidden. For list state in the URL, see [URL Search Parameters for List State](url-search-params.md).
 - Ready-made pieces: sorting `DropdownMenu` in the column header, column hiding with `DropdownMenuCheckboxItem`, page size `Select`, page navigation `Button` group, row selection `Checkbox`, row actions §7.4. For row action and filter rules, see [Table Actions and Filters](table-actions-and-filters.md).
-- Bulk actions: when rows are selected, a "3 seçili · Sil · Dışa aktar" ("3 selected · Delete · Export") bar above the table (`ButtonGroup`).
+- Bulk actions: when rows are selected, a "3 selected · Delete · Export" bar above the table (`ButtonGroup`).
 - Loading: as many `Skeleton` rows as the row count; empty: `Empty` in the table body.
 
 ### 11.2 Charts
@@ -1203,15 +1209,15 @@ import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartToo
 
 const chartConfig = {
   online: { label: "Online", color: "var(--chart-1)" },
-  store: { label: "Mağaza", color: "var(--chart-2)" },
+  store: { label: "Store", color: "var(--chart-2)" },
 } satisfies ChartConfig
 
 export function SalesChart({ data }: { data: { month: string; online: number; store: number }[] }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Aylık satış</CardTitle>
-        <CardDescription>Ocak – Haziran 2026</CardDescription>
+        <CardTitle>Monthly sales</CardTitle>
+        <CardDescription>January – June 2026</CardDescription>
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig} className="min-h-64 w-full">
@@ -1320,14 +1326,14 @@ import {
 } from "@/components/ui/message-scroller"
 import { Trace, TraceCollapsible, TraceCollapsibleContent, TraceCollapsibleTrigger, TraceIcon, TraceLine, TraceTitle } from "@/components/ui/trace"
 
-const suggestions = ["Bu haftanın satışlarını özetle", "İade oranı neden arttı?", "En çok satan 5 ürün"]
+const suggestions = ["Summarize this week's sales", "Why did the return rate go up?", "Top 5 products"]
 
 function ReasoningLine({ text, running }: { text: string; running: boolean }) {
   const [open, setOpen] = React.useState<boolean>()
   const line = (
     <TraceLine status={running ? "running" : undefined}>
       <TraceIcon>{running ? <LoaderCircleIcon className="animate-spin" /> : <CircleCheckIcon />}</TraceIcon>
-      <TraceTitle>{running ? "Düşünüyor" : "Düşündü"}</TraceTitle>
+      <TraceTitle>{running ? "Thinking" : "Thought"}</TraceTitle>
     </TraceLine>
   )
   if (!text) return line
@@ -1348,7 +1354,7 @@ function ToolLine({ part, streaming }: { part: { state: string; input?: { comman
         <TraceCollapsibleTrigger>
           <TraceLine status={failed ? "error" : undefined}>
             <TraceIcon><TerminalIcon /></TraceIcon>
-            <TraceTitle>{failed ? "Çalıştırılamadı" : "Çalıştırıldı"}: {command}</TraceTitle>
+            <TraceTitle>{failed ? "Failed to run" : "Ran"}: {command}</TraceTitle>
           </TraceLine>
         </TraceCollapsibleTrigger>
         <TraceCollapsibleContent>
@@ -1362,7 +1368,7 @@ function ToolLine({ part, streaming }: { part: { state: string; input?: { comman
   return (
     <TraceLine status={streaming ? "running" : "error"}>
       <TraceIcon><TerminalIcon /></TraceIcon>
-      <TraceTitle>{streaming ? "Çalışıyor" : "Yarıda kaldı"}: {command}</TraceTitle>
+      <TraceTitle>{streaming ? "Running" : "Interrupted"}: {command}</TraceTitle>
     </TraceLine>
   )
 }
@@ -1378,7 +1384,7 @@ function SourcesList({ parts }: { parts: { type: string; url?: string; title?: s
         <TraceCollapsibleTrigger>
           <TraceLine>
             <TraceIcon><GlobeIcon /></TraceIcon>
-            <TraceTitle>{sources.length} kaynak kullanıldı</TraceTitle>
+            <TraceTitle>{sources.length} sources used</TraceTitle>
           </TraceLine>
         </TraceCollapsibleTrigger>
         <TraceCollapsibleContent>
@@ -1389,7 +1395,7 @@ function SourcesList({ parts }: { parts: { type: string; url?: string; title?: s
                   <TraceIcon><GlobeIcon /></TraceIcon>
                   <TraceTitle>
                     {s.title ?? new URL(s.url!).hostname}
-                    <span className="sr-only"> (yeni sekmede açılır)</span>
+                    <span className="sr-only"> (opens in a new tab)</span>
                   </TraceTitle>
                 </TraceLine>
               </a>
@@ -1457,10 +1463,10 @@ export default function ChatPage() {
                       </MessageContent>
                       {!(streaming && isLast) && (
                         <MessageFooter>
-                          <Button variant="ghost" size="icon-xs" aria-label="Kopyala" onClick={() => navigator.clipboard.writeText(plain)}>
+                          <Button variant="ghost" size="icon-xs" aria-label="Copy" onClick={() => navigator.clipboard.writeText(plain)}>
                             <CopyIcon />
                           </Button>
-                          <Button variant="ghost" size="icon-xs" aria-label="Yeniden üret" onClick={() => regenerate({ messageId: message.id })}>
+                          <Button variant="ghost" size="icon-xs" aria-label="Regenerate" onClick={() => regenerate({ messageId: message.id })}>
                             <RefreshCwIcon />
                           </Button>
                         </MessageFooter>
@@ -1494,17 +1500,17 @@ export default function ChatPage() {
                   formRef.current?.requestSubmit()
                 }
               }}
-              placeholder="Bir şey sor..."
-              aria-label="Mesaj"
+              placeholder="Ask anything..."
+              aria-label="Message"
               className="p-3"
             />
             <InputGroupAddon align="block-end">
               {busy ? (
-                <InputGroupButton type="button" size="icon-sm" variant="default" className="ml-auto rounded-full" aria-label="Durdur" onClick={stop}>
+                <InputGroupButton type="button" size="icon-sm" variant="default" className="ml-auto rounded-full" aria-label="Stop" onClick={stop}>
                   <SquareIcon />
                 </InputGroupButton>
               ) : (
-                <InputGroupButton type="submit" size="icon-sm" variant="default" className="ml-auto rounded-full" aria-label="Gönder" disabled={!text.trim()}>
+                <InputGroupButton type="submit" size="icon-sm" variant="default" className="ml-auto rounded-full" aria-label="Send" disabled={!text.trim()}>
                   <ArrowUpIcon />
                 </InputGroupButton>
               )}
@@ -1538,7 +1544,7 @@ export async function POST(req: Request) {
 
 - Scrolling, "scroll to bottom", and history loading are left to `MessageScroller`; do not write scrolling by hand with `scrollIntoView` / `useEffect`. The user message is the `scrollAnchor` (a new turn aligns to the top of the screen).
 - If the assistant's answer is markdown, render it with `Streamdown`; no `dangerouslySetInnerHTML`.
-- State comes from `useChat`'s `status` field: while `submitted`/`streaming`, the send button becomes "Durdur" (Stop); on error, `Alert` + "Tekrar dene" (Try again).
+- State comes from `useChat`'s `status` field: while `submitted`/`streaming`, the send button becomes "Stop"; on error, `Alert` + "Try again".
 - For operations that need tool approval (`needsApproval`), use the `Confirmation` pattern; answer with `addToolApprovalResponse({ id, approved })`. Tools that move money, delete, or send externally never run without approval.
 - Attachment upload: `Attachment state="uploading" | "error" | "done"`; files are sent with `sendMessage({ text, files })`; size/type limits on both client and server.
 - Long output inside a message (`CodeBlock`) is limited with `max-h-*`.
@@ -1626,11 +1632,11 @@ function StepNodeView({ data }: NodeProps<StepNode>) {
     <BaseNode className="w-60">
       <BaseNodeHeader className="border-b">
         <BaseNodeHeaderTitle>{data.label}</BaseNodeHeaderTitle>
-        <Badge variant="secondary">{data.kind === "trigger" ? "Tetikleyici" : "Aksiyon"}</Badge>
+        <Badge variant="secondary">{data.kind === "trigger" ? "Trigger" : "Action"}</Badge>
       </BaseNodeHeader>
       <BaseNodeContent>
-        {data.kind !== "trigger" && <LabeledHandle id="in" title="Giriş" type="target" position={Position.Left} />}
-        <LabeledHandle id="out" title="Çıkış" type="source" position={Position.Right} />
+        {data.kind !== "trigger" && <LabeledHandle id="in" title="Input" type="target" position={Position.Left} />}
+        <LabeledHandle id="out" title="Output" type="source" position={Position.Right} />
       </BaseNodeContent>
     </BaseNode>
   )
@@ -1640,8 +1646,8 @@ function StepNodeView({ data }: NodeProps<StepNode>) {
 const nodeTypes = { step: StepNodeView }
 
 const initialNodes: StepNode[] = [
-  { id: "1", type: "step", position: { x: 0, y: 0 }, data: { label: "Yeni sipariş", kind: "trigger" } },
-  { id: "2", type: "step", position: { x: 340, y: 0 }, data: { label: "E-posta gönder", kind: "action" } },
+  { id: "1", type: "step", position: { x: 0, y: 0 }, data: { label: "New order", kind: "trigger" } },
+  { id: "2", type: "step", position: { x: 340, y: 0 }, data: { label: "Send email", kind: "action" } },
 ]
 const initialEdges = [{ id: "e1-2", source: "1", sourceHandle: "out", target: "2", targetHandle: "in" }]
 
@@ -1690,8 +1696,8 @@ const items = [
   {
     name: "teamSize",
     required: true,
-    prompt: "Ekibiniz kaç kişi?",
-    description: "Plan önerisi için kullanılır.",
+    prompt: "How many people are on your team?",
+    description: "Used to suggest a plan.",
     choices: [
       { label: "1–5", value: "xs" },
       { label: "6–20", value: "sm" },
@@ -1701,11 +1707,11 @@ const items = [
   {
     name: "goal",
     required: false,
-    prompt: "En çok neyi hızlandırmak istiyorsunuz?",
-    description: "İsterseniz atlayabilirsiniz.",
+    prompt: "What do you most want to speed up?",
+    description: "You can skip this.",
     choices: [
-      { label: "Sipariş yönetimi", value: "orders" },
-      { label: "Raporlama", value: "reports" },
+      { label: "Order management", value: "orders" },
+      { label: "Reporting", value: "reports" },
     ],
   },
 ]
@@ -1768,10 +1774,10 @@ import { Separator } from "@/components/ui/separator"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 const blocks = [
-  { label: "Paragraf", value: "p" },
-  { label: "Başlık 1", value: "h1" },
-  { label: "Başlık 2", value: "h2" },
-  { label: "Başlık 3", value: "h3" },
+  { label: "Paragraph", value: "p" },
+  { label: "Heading 1", value: "h1" },
+  { label: "Heading 2", value: "h2" },
+  { label: "Heading 3", value: "h3" },
 ]
 
 function Toolbar({ editor }: { editor: Editor }) {
@@ -1805,20 +1811,20 @@ function Toolbar({ editor }: { editor: Editor }) {
         </SelectContent>
       </Select>
       <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-5" />
-      <Toggle size="sm" aria-label="Kalın" pressed={state.bold} onPressedChange={() => editor.chain().focus().toggleBold().run()}><BoldIcon /></Toggle>
-      <Toggle size="sm" aria-label="İtalik" pressed={state.italic} onPressedChange={() => editor.chain().focus().toggleItalic().run()}><ItalicIcon /></Toggle>
-      <Toggle size="sm" aria-label="Üstü çizili" pressed={state.strike} onPressedChange={() => editor.chain().focus().toggleStrike().run()}><StrikethroughIcon /></Toggle>
+      <Toggle size="sm" aria-label="Bold" pressed={state.bold} onPressedChange={() => editor.chain().focus().toggleBold().run()}><BoldIcon /></Toggle>
+      <Toggle size="sm" aria-label="Italic" pressed={state.italic} onPressedChange={() => editor.chain().focus().toggleItalic().run()}><ItalicIcon /></Toggle>
+      <Toggle size="sm" aria-label="Strikethrough" pressed={state.strike} onPressedChange={() => editor.chain().focus().toggleStrike().run()}><StrikethroughIcon /></Toggle>
       <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-5" />
-      <Toggle size="sm" aria-label="Madde listesi" pressed={state.bullet} onPressedChange={() => editor.chain().focus().toggleBulletList().run()}><ListIcon /></Toggle>
-      <Toggle size="sm" aria-label="Numaralı liste" pressed={state.ordered} onPressedChange={() => editor.chain().focus().toggleOrderedList().run()}><ListOrderedIcon /></Toggle>
-      <Toggle size="sm" aria-label="Alıntı" pressed={state.quote} onPressedChange={() => editor.chain().focus().toggleBlockquote().run()}><QuoteIcon /></Toggle>
+      <Toggle size="sm" aria-label="Bullet list" pressed={state.bullet} onPressedChange={() => editor.chain().focus().toggleBulletList().run()}><ListIcon /></Toggle>
+      <Toggle size="sm" aria-label="Numbered list" pressed={state.ordered} onPressedChange={() => editor.chain().focus().toggleOrderedList().run()}><ListOrderedIcon /></Toggle>
+      <Toggle size="sm" aria-label="Quote" pressed={state.quote} onPressedChange={() => editor.chain().focus().toggleBlockquote().run()}><QuoteIcon /></Toggle>
     </div>
   )
 }
 
 export function RichTextEditor({ value, onChange }: { value?: object; onChange: (json: object) => void }) {
   const editor = useEditor({
-    extensions: [StarterKit, Placeholder.configure({ placeholder: "Yazmaya başla..." })],
+    extensions: [StarterKit, Placeholder.configure({ placeholder: "Start writing..." })],
     content: value,
     immediatelyRender: false, // prevents the Next.js SSR hydration error
     editorProps: {
@@ -1895,7 +1901,7 @@ export function StoreMap({ stores, onPick }: { stores: Store[]; onPick?: (lat: n
     <div className="isolate h-96 w-full overflow-hidden rounded-xl border">
       <MapContainer center={[41.0082, 28.9784]} zoom={11} scrollWheelZoom={false} className="size-full">
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıcıları'
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         {stores.map((s) => (
@@ -1903,8 +1909,8 @@ export function StoreMap({ stores, onPick }: { stores: Store[]; onPick?: (lat: n
             <Popup>
               <div className="flex flex-col gap-2">
                 <span className="font-medium">{s.name}</span>
-                <Badge variant={s.open ? "secondary" : "outline"}>{s.open ? "Açık" : "Kapalı"}</Badge>
-                <Button size="sm" render={<a href={`/stores/${s.id}`} />} nativeButton={false}>Detay</Button>
+                <Badge variant={s.open ? "secondary" : "outline"}>{s.open ? "Open" : "Closed"}</Badge>
+                <Button size="sm" render={<a href={`/stores/${s.id}`} />} nativeButton={false}>Details</Button>
               </div>
             </Popup>
           </Marker>

@@ -15,22 +15,32 @@ Vite ve TypeScript ile geliştirilen React uygulamaları için standartlar. Bu s
 ## Mimari
 
 6. [Feature Mimarisi](feature-architecture.tr.md)
-7. [Routing](routing.tr.md)
-8. [Route Lazy Loading ve Suspense](route-lazy-loading.tr.md)
-9. [Hata Yönetimi](error-handling.tr.md)
+7. [Component ve Effect Kuralları](component-rules.tr.md)
+8. [Routing](routing.tr.md)
+9. [Route Lazy Loading ve Suspense](route-lazy-loading.tr.md)
+10. [Hata Yönetimi](error-handling.tr.md)
+11. [Authentication ve Korumalı Route'lar](authentication-and-protected-routes.tr.md)
 
 ## State ve veri
 
-10. [TanStack Query ile Server State](server-state-tanstack-query.tr.md)
-11. [Zustand ile Client State](client-state-zustand.tr.md)
-12. [URL Search Parametreleri](url-search-params.tr.md)
-13. [Çoklu Dil Desteği (i18n)](internationalization.tr.md)
+12. [State Nerede Durur](where-state-lives.tr.md)
+13. [TanStack Query ile Server State](server-state-tanstack-query.tr.md)
+14. [Zustand ile Client State](client-state-zustand.tr.md)
+15. [URL Search Parametreleri](url-search-params.tr.md)
+16. [Çoklu Dil Desteği (i18n)](internationalization.tr.md)
 
 ## UI kalıpları
 
-14. [shadcn/ui Frontend Standartları](shadcn-ui.tr.md)
-15. [Tablo Aksiyonları ve Filtreler](table-actions-and-filters.tr.md)
+17. [shadcn/ui Frontend Standartları](shadcn-ui.tr.md)
+18. [Formlar](forms.tr.md)
+19. [React Hook Form ve Zod](react-hook-form.tr.md)
+20. [Tablo Aksiyonları ve Filtreler](table-actions-and-filters.tr.md)
+
+## Kalite
+
+21. [Test](testing.tr.md)
+22. [Kod Kalitesi ve CI](code-quality-and-ci.tr.md)
 
 ## Deployment
 
-16. [Docker ve Nginx ile Deployment](docker-nginx-deployment.tr.md)
+23. [Docker ve Nginx ile Deployment](docker-nginx-deployment.tr.md)

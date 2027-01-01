@@ -73,6 +73,7 @@ Bu değerler tarayıcıya açık konfigürasyondur ve asla secret içermez. Prod
 `docker/nginx.conf` şunları sağlar:
 
 - React Router deep link fallback'i için `try_files $uri $uri/ /index.html`;
+- `/assets/` altındaki eksik dosyalar için gerçek bir `404`;
 - hash'li statik asset'ler için uzun süreli cache;
 - `index.html` için no-cache davranışı;
 - gzip sıkıştırma;
@@ -91,6 +92,29 @@ flowchart TD
     I --> RR["React Router route'u render eder"]
 ```
 
+### Eksik asset'ler 404 dönmelidir
+
+Fallback uygulama route'ları içindir, build dosyaları için değil. `/assets/` yolunu da kapsarsa, önceki sürümün chunk'ını isteyen tarayıcı `200` durum koduyla `index.html` alır. Tarayıcı HTML'i JavaScript olarak çalıştırmayı reddeder ve sayfa, kafa karıştıran bir MIME type hatasıyla kırılır. O yolda uzun süreli cache header'ı da varsa yanlış cevap tarayıcı cache'inde kalabilir. Asset'lere fallback'i olmayan ayrı bir blok verilir:
+
+```nginx
+location /assets/ {
+  try_files $uri =404;
+  add_header Cache-Control "public, max-age=31536000, immutable";
+}
+
+location = /index.html {
+  add_header Cache-Control "no-cache";
+}
+
+location / {
+  try_files $uri $uri/ /index.html;
+}
+```
+
+`404`, client'a sayfayı bir kez yenilemesi için net bir sinyal de verir; bkz. [Yeni bir deploy'dan sonra](route-lazy-loading.tr.md#yeni-bir-deploydan-sonra).
+
+nginx `add_header` değerlerini ancak blok kendi `add_header`'ını tanımlamıyorsa üst seviyeden alır. Bu yüzden güvenlik header'ları bu blokların her birinde tekrarlanır; bkz. [Frontend Güvenliği](../../security/frontend-security.tr.md).
+
 ## Statik hosting'de aynı fallback
 
 Nginx build'i sunmanın bir yoludur; `dist/` klasörünü statik bir hosting'e koymak başka bir yoldur ve o hosting'de `try_files` yoktur. `public/_redirects` aynı kuralı Netlify ve Cloudflare Pages'in okuduğu formatta tanımlar:
@@ -101,14 +125,24 @@ Nginx build'i sunmanın bir yoludur; `dist/` klasörünü statik bir hosting'e k
 
 Statik bir asset olarak gelir; Nginx tarafında hiçbir maliyeti yoktur ve build bir gün o şekilde deploy edilirse hazırda bekler. Redirect yerine `200` kullanmak önemlidir: 302 adres çubuğunu yeniden yazar, liste sayfaları ise filtrelerini URL'de tutar (bkz. [Liste State'i için URL Search Parametreleri](url-search-params.tr.md)).
 
+Bu kural eksik asset'lere de `index.html` döner. Netlify'da üstüne daha özel bir kural konur ve bir `404.html` sayfası eklenir:
+
+```text
+/assets/*  /404.html    404
+/*         /index.html  200
+```
+
+Cloudflare Pages `404` durum kodlu kuralları desteklemez. Orada client'taki tek seferlik yenilemeye güvenilir.
+
 ## Doğrulama
 
 ```bash
 curl --fail http://localhost:8080/healthz
-curl --fail http://localhost:8080/products?q=phone
+curl --fail 'http://localhost:8080/products?q=phone'
+curl -o /dev/null -w '%{http_code}\n' http://localhost:8080/assets/missing.js
 ```
 
-İlk cevap `ok` olmalı; ikincisi uygulamanın HTML'ini dönmelidir.
+İlk cevap `ok` olmalı; ikincisi uygulamanın HTML'ini dönmeli; üçüncüsü `404` yazmalıdır.
 
 ## Referanslar
 

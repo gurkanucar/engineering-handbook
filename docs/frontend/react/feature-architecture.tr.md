@@ -19,7 +19,6 @@ src/features/posts/
 │   ├── usePostsMutations.ts
 │   └── usePostsQueries.ts
 ├── pages/
-│   ├── index.ts
 │   └── PostsListPage.tsx
 ├── services/
 │   ├── index.ts
@@ -151,19 +150,67 @@ Son ekler tutarlı kullanılır:
 
 Tamamen iç uygulama detayı olan sabitler, kullanıldıkları yerin yakınında kalabilir. Örneğin bir API modülünün backend'den seçmesini istediği cevap alanlarının listesi o modülün içinde (`productsApi.ts`) kalır; çağıranların buna ihtiyacı yoktur.
 
+### DTO'ları OpenAPI şemasından üretmek
+
+Elle yazılan DTO bir tahmindir: backend bir alanın adını değiştirince TypeScript hata vermez ama sayfa bozulur. Backend bir OpenAPI şeması yayınlıyorsa bir kopyası commit'lenir ve tipler ondan üretilir:
+
+```ts
+// orval.config.ts
+import { defineConfig } from 'orval'
+
+export default defineConfig({
+  api: {
+    input: './api/openapi.yaml',
+    output: {
+      schemas: './src/lib/api/generated',
+      clean: true,
+    },
+  },
+})
+```
+
+```json
+{
+  "scripts": {
+    "api:types": "orval"
+  }
+}
+```
+
+Feature, üretilen tipe kendi adını verir; böylece şemadaki bir isim değişikliği tek satırı etkiler:
+
+```ts
+// src/features/posts/types/index.ts
+export type { Post as PostDto } from '@/lib/api/generated'
+```
+
+- Üretilen dosyalar commit'lenir ve asla elle düzenlenmez. Biçimlendirmenin dışında tutulur.
+- CI bunları yeniden üretir ve sonuç farklıysa hata verir:
+
+```yaml
+- run: pnpm api:types
+- run: git diff --exit-code src/lib/api/generated
+```
+
+- Orval esbuild'i kurar; pnpm, `pnpm-workspace.yaml` içindeki `allowBuilds` altında esbuild'in build script'ine izin verilene veya reddedilene kadar durur.
+- Tipler çalışma anında yoktur. Üçüncü parti cevabı gibi kontrol edilemeyen veri Zod şemasıyla parse edilir.
+
+Burada yalnızca tipler üretilir; istekler yine `apiRequest` üzerinden gider. Query key'leri, istek parametreleri ve form tipleri elle yazılır. Başka bir üretici seçmeden önce projenin TypeScript sürümüyle çalıştığı denenir: birkaçı hâlâ TypeScript 7'de bulunmayan eski JavaScript compiler API'sine ihtiyaç duyar.
+
 ## Barrel export'ları
 
-İçi dolu her feature klasörünün bir `index.ts` dosyası vardır ve feature kökü paketin public yüzeyini açar:
+`pages` dışında içi dolu her feature klasörünün bir `index.ts` dosyası vardır ve feature kökü paketin public yüzeyini açar:
 
 ```ts
 // src/features/posts/index.ts
 export * from './api'
 export * from './components'
 export * from './hooks'
-export * from './pages'
 export * from './services'
 export * from './types'
 ```
+
+Sayfalar bilerek dışarıda bırakılır. Kök barrel onları export ederse `@/features/posts`'tan yapılan herhangi bir statik import sayfaları da import eden chunk'a çeker ve bu sayfalarda lazy loading çalışmaz: Vite `INEFFECTIVE_DYNAMIC_IMPORT` uyarısı verir ve ayrı bir sayfa chunk'ı üretmez. Sayfaları sadece router, doğrudan sayfa dosyasından import eder (bkz. [Route Lazy Loading](route-lazy-loading.tr.md)).
 
 Feature içinde en yakın klasör barrel'ından import edilir, örneğin `@/features/posts/services`. Feature dışındaki kod `@/features/posts`'tan import edebilir. Feature'ın henüz sahip olmadığı yetenekler için boş klasör veya boş barrel oluşturulmaz. Path alias'ları [Proje Yapısı ve Path Alias'ları](project-structure-and-path-aliases.tr.md) dokümanında anlatılır.
 
@@ -212,7 +259,7 @@ export function createPost(input: CreatePostRequest): Promise<PostDto> {
 }
 ```
 
-`usePostsMutations`, `createPostRequest`'i doğrudan çağırmak yerine bu service'i çağırır. Service'in React'e veya bir UI kütüphanesine (örneğin Ant Design) dependency'si yoktur; bu yüzden iş kuralları tam bir oluşturma sayfası, başka bir modal, bir import akışı veya odaklı unit testler tarafından da kullanılabilir.
+`usePostsMutations`, `createPostRequest`'i doğrudan çağırmak yerine bu service'i çağırır. Service'in React'e veya bir UI kütüphanesine (örneğin shadcn/ui) dependency'si yoktur; bu yüzden iş kuralları tam bir oluşturma sayfası, başka bir modal, bir import akışı veya odaklı unit testler tarafından da kullanılabilir.
 
 Sınırlar şöyledir:
 

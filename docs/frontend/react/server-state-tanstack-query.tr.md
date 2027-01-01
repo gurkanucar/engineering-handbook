@@ -21,14 +21,14 @@ src/
     │   │   ├── index.ts
     │   │   ├── usePostsMutations.ts
     │   │   └── usePostsQueries.ts
-    │   ├── pages/{index.ts,PostsListPage.tsx}
+    │   ├── pages/PostsListPage.tsx
     │   ├── services/{index.ts,postsService.ts}
     │   ├── types/index.ts
     │   └── index.ts
     └── products/
         ├── api/{index.ts,productsApi.ts}
         ├── hooks/{index.ts,useProductsQueries.ts}
-        ├── pages/{index.ts,ProductsListPage.tsx}
+        ├── pages/ProductsListPage.tsx
         ├── types/index.ts
         └── index.ts
 ```
@@ -181,6 +181,72 @@ queryClient.setQueryData(POST_QUERY_KEYS.detail(updated.id), updated)
 await queryClient.invalidateQueries({ queryKey: POST_QUERY_KEYS.lists() })
 ```
 
+## Yeni sayfa yüklenirken eskisini göster
+
+Her sayfa numarası yeni bir query key'dir; önlem alınmazsa tablo her tıklamada spinner'a döner. `keepPreviousData`, yeni sonuç gelene kadar öncekini gösterir:
+
+```ts
+export function postsQueryOptions(filters: F) {
+  return queryOptions({
+    queryKey: POST_QUERY_KEYS.list(filters),
+    queryFn: ({ signal }) => getPosts(filters, signal),
+    placeholderData: keepPreviousData,
+  })
+}
+```
+
+```tsx
+const postsQuery = useQuery(postsQueryOptions(filters))
+
+<PostsTable posts={postsQuery.data} isRefreshing={postsQuery.isPlaceholderData} />
+```
+
+`isPlaceholderData` değeri `true` iken tablo soluklaştırılır ve "sonraki" butonu devre dışı bırakılır; böylece kimse eski satırlarda işlem yapmaz. Detay sayfasında kullanılmaz: kullanıcı yeni URL'de başka bir kaydın verisini görür.
+
+## Optimistic update
+
+Optimistic update, sonucu sunucu onaylamadan gösterir. Favori butonu gibi neredeyse hiç başarısız olmayan ve kolay geri alınan küçük aksiyonlarda kullanılır. Ödeme, silme veya iş kuralı içeren işlemlerde kullanılmaz.
+
+```ts
+export function useFavoritePostMutation(postId: number) {
+  const queryClient = useQueryClient()
+  const queryKey = POST_QUERY_KEYS.detail(postId)
+
+  return useMutation({
+    mutationFn: (isFavorite: boolean) => setFavorite({ id: postId, isFavorite }),
+    onMutate: async (isFavorite) => {
+      await queryClient.cancelQueries({ queryKey })
+      const previous = queryClient.getQueryData<PostDto>(queryKey)
+      queryClient.setQueryData<PostDto>(queryKey, (post) => post && { ...post, isFavorite })
+      return { previous }
+    },
+    onError: (_error, _isFavorite, context) => {
+      queryClient.setQueryData(queryKey, context?.previous)
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: POST_QUERY_KEYS.all }),
+  })
+}
+```
+
+- `cancelQueries`, devam eden bir refetch'in optimistic değerin üzerine yazmasını önler.
+- `onError` eski değeri geri koyar. Ayrıca bir mesaj gösterilir; yoksa buton sebepsizce eski haline döner.
+- `onSettled` her iki durumda da gerçek değeri sunucudan alır.
+
+## Sonsuz listeler
+
+Akışlar ve aktivite kayıtları için infinite query kullanılır. Tablolarda numaralı sayfalar kullanılır, çünkü kullanıcı bir konuma geri dönmek ve onu paylaşmak ister.
+
+```ts
+export const activityQueryOptions = infiniteQueryOptions({
+  queryKey: ['activity', 'list'],
+  queryFn: ({ pageParam, signal }) => getActivity(pageParam, signal),
+  initialPageParam: null as string | null,
+  getNextPageParam: (lastPage) => lastPage.nextCursor,
+})
+```
+
+Offset değil cursor kullanılır: en üste eklenen yeni bir kayıt bütün offset'leri kaydırır ve kullanıcı aynı satırı iki kez görür. Sonraki sayfa görünür bir "Daha fazla" butonuyla veya yedeği bu buton olan bir `IntersectionObserver` ile yüklenir. Liste sınırsız büyüyebiliyorsa `maxPages` verilir.
+
 ## Mock ve simüle edilen backend'ler
 
 Bazı açık mock API'ler `POST`, `PUT`, `PATCH` ve `DELETE` isteklerini kabul eder ama sadece simüle eder: cevap başarılı görünür, ancak sunucu değişikliği persist etmez. Böyle bir backend'e karşı create akışı, mutation ve cache invalidation bağlantısının çalıştığını kanıtlar; ama yeniden çekilen listede oluşturulan kayıt görünmez. Bu durum sonucu cache'e elle yazarak "düzeltilmez"; invalidation mantığı gerçek backend için doğru kalmalıdır.
@@ -221,7 +287,7 @@ pnpm check
 pnpm build
 ```
 
-Testler `fetch`'i mock'lar; internet erişimine bağlı olmamalı ve hiçbir dış servisi değiştirmemelidir.
+Testler isteklere MSW ile cevap verir (bkz. [Test](testing.tr.md)); internet erişimine bağlı olmamalı ve hiçbir dış servisi değiştirmemelidir.
 
 ## Kaynaklar
 
@@ -231,3 +297,6 @@ Testler `fetch`'i mock'lar; internet erişimine bağlı olmamalı ve hiçbir dı
 - [Query keys](https://tanstack.com/query/latest/docs/framework/react/guides/query-keys)
 - [Query invalidation](https://tanstack.com/query/latest/docs/framework/react/guides/query-invalidation)
 - [Query functions and cancellation signals](https://tanstack.com/query/latest/docs/framework/react/guides/query-functions)
+- [Paginated queries](https://tanstack.com/query/latest/docs/framework/react/guides/paginated-queries)
+- [Optimistic updates](https://tanstack.com/query/latest/docs/framework/react/guides/optimistic-updates)
+- [Infinite queries](https://tanstack.com/query/latest/docs/framework/react/guides/infinite-queries)

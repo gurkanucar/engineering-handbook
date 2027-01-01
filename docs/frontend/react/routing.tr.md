@@ -40,7 +40,7 @@ Her sayfa modülü React `lazy` ile ihtiyaç anında yüklenir. Route seviyesind
 
 ## Bulunamadı route'u
 
-Bilinmeyen URL'ler, router ile çalışan bir ana sayfa butonu içeren bağımsız bir bulunamadı sayfası gösterir (örneğin status değeri `404` olan bir Ant Design `Result`). Catch-all `*` route'u uygulama layout'unun dışında durur; böylece olmayan bir sayfa sidebar'ı, header'ı veya footer'ı asla mount etmez.
+Bilinmeyen URL'ler, router ile çalışan bir ana sayfa butonu içeren bağımsız bir bulunamadı sayfası gösterir (örneğin shadcn/ui `Empty` ile). Catch-all `*` route'u uygulama layout'unun dışında durur; böylece olmayan bir sayfa sidebar'ı, header'ı veya footer'ı asla mount etmez.
 
 ## Navigasyon
 
@@ -48,13 +48,52 @@ Normal linkler için `Link`, component davranışıyla başlayan navigasyon içi
 
 Testler, dışa aktarılan `routes` dizisiyle `createMemoryRouter` kullanır; bu, tarayıcı URL'ini değiştirmeden routing'i deterministik tutar.
 
+## Sayfa başlıkları
+
+Her sayfa kendi başlığını belirler. Yoksa bütün sekmeler, yer imleri ve geçmiş kayıtları aynı adı taşır. React 19, ağacın herhangi bir yerinde render edilen `<title>`'ı `<head>` içine taşır; bunun için kütüphane gerekmez:
+
+```tsx
+export function OrderDetailPage() {
+  const messages = useMessages()
+
+  return (
+    <>
+      <title>{`${messages.orders.detailTitle} — ${env.appName}`}</title>
+      {/* page content */}
+    </>
+  )
+}
+```
+
+Metin ve ifade karışımı değil, tek bir string verilir. Sayfa başına tam olarak bir `<title>` render edilir. `index.html` içindeki başlık, ilk sayfa yüklenene kadar varsayılan olarak kalır; bkz. [Marka ve Favicon'lar](branding-and-favicons.tr.md).
+
+## Scroll konumu
+
+Client tarafındaki navigasyonda tarayıcı sayfanın başına dönmez; yeni sayfa ortasından açılabilir. `ScrollRestoration`, diğerlerinin üstündeki bir layout route'unda bir kez render edilir. Yeni sayfalar baştan başlar, geri butonu eski konuma döner:
+
+```tsx
+import { Outlet, ScrollRestoration } from 'react-router'
+
+export function RootLayout() {
+  return (
+    <>
+      <Outlet />
+      <ScrollRestoration />
+    </>
+  )
+}
+```
+
+Filtre veya sekme yalnızca URL'i değiştiriyorsa konum `setSearchParams(nextParams, { preventScrollReset: true })` ile korunur.
+
 ## Sayfa ekleme
 
 1. Sayfayı `src/pages` altında (veya sahibi olan feature'ın `pages` klasöründe) oluştur.
 2. Modül seviyesinde bir lazy import tanımla ve sayfayı dışa aktarılan `routes` dizisine, doğru layout route'unun altına ekle.
 3. Etiketini ve başlığını her locale dosyasına ekle. Bkz. [Uluslararasılaştırma](internationalization.tr.md).
 4. Sayfa kullanıcıya açıksa layout component'ine karşılık gelen navigasyon öğesini ekle.
-5. Route seviyesinde bir test ekle.
+5. Sayfanın `<title>`'ını render et.
+6. Route seviyesinde bir test ekle.
 
 ## Production sunucusu
 
@@ -64,5 +103,7 @@ Production'da web sunucusu, `/settings` gibi bilinmeyen uygulama yollarını `in
 
 - [React Router: Data mode installation](https://reactrouter.com/start/data/installation)
 - [React Router: RouterProvider](https://reactrouter.com/api/data-routers/RouterProvider)
+- [React Router: ScrollRestoration](https://reactrouter.com/api/components/ScrollRestoration)
+- [React: `<title>`](https://react.dev/reference/react-dom/components/title)
 - [React: lazy](https://react.dev/reference/react/lazy)
 - [React: Suspense](https://react.dev/reference/react/Suspense)

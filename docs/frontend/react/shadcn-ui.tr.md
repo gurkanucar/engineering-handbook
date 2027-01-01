@@ -1039,7 +1039,7 @@ Nesne listesinde `itemToStringValue={(c) => c.name}` verilir; form'a `id` yazıl
 - İlişkili checkbox/radio grubu `FieldSet` + `FieldLegend`.
 - Validation: `Field`'a `data-invalid`, kontrole `aria-invalid`, mesaj `FieldError`. Devre dışı: `Field`'a `data-disabled`, kontrole `disabled`.
 - Form kütüphanesi: **React Hook Form + Zod** (varsayılan). TanStack Form kullanan projede shadcn'in TanStack Form rehberi izlenir; ikisi aynı projede karışmaz.
-- Şema istemci ve sunucuda ortaktır (`lib/schemas/<kaynak>.ts`); sunucunun döndürdüğü alan hataları (`422`, bkz. [REST API Tasarım Rehberi](../../api/rest/rest-api-design.tr.md)) `form.setError(field, { message })` ile ilgili alana yazılır. Validation'ın hangi katmana ait olduğu için bkz. [Feature Paket Mimarisi](feature-architecture.tr.md).
+- Şema istemci ve sunucuda ortaktır (`lib/schemas/<kaynak>.ts`); sunucunun döndürdüğü alan hataları (`422`, bkz. [REST API Tasarım Rehberi](../../api/rest/rest-api-design.tr.md)) `showServerErrors` ile ilgili alana yazılır. Bu yardımcı, çift gönderim ve kaydedilmemiş değişiklikler için bkz. [Formlar](forms.tr.md). Validation'ın hangi katmana ait olduğu için bkz. [Feature Paket Mimarisi](feature-architecture.tr.md).
 - Gönderim sırasında submit butonu `disabled` + `Spinner`.
 
 ```tsx
@@ -1047,6 +1047,7 @@ Nesne listesinde `itemToStringValue={(c) => c.name}` verilir; form'a `id` yazıl
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Controller, useForm } from "react-hook-form"
 import * as z from "zod"
+import { showServerErrors } from "@/lib/forms/show-server-errors"
 
 const schema = z.object({
   name: z.string().min(2, "En az 2 karakter."),
@@ -1064,15 +1065,17 @@ const roles = [
 ]
 
 export function InviteForm() {
+  const inviteMember = useInviteMemberMutation()
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: { name: "", email: "", notifications: true },
   })
 
   async function onSubmit(values: Values) {
-    const res = await api.invite(values)
-    if (!res.ok) {
-      for (const err of res.errors ?? []) form.setError(err.field as keyof Values, { message: err.message })
+    try {
+      await inviteMember.mutateAsync(values)
+    } catch (error) {
+      showServerErrors(form, error, "Davet gönderilemedi. Tekrar dene.")
       return
     }
     toast.add({ title: "Davet gönderildi", type: "success" })
@@ -1147,6 +1150,9 @@ export function InviteForm() {
             </Field>
           )}
         />
+        {form.formState.errors.root?.server && (
+          <FieldError>{form.formState.errors.root.server.message}</FieldError>
+        )}
         <Field orientation="horizontal">
           <Button type="button" variant="outline" onClick={() => form.reset()}>Temizle</Button>
           <Button type="submit" disabled={form.formState.isSubmitting}>

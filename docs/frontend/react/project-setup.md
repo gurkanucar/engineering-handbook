@@ -56,12 +56,33 @@ pnpm dev
 
 Vite prints the local development URL in the terminal. It is usually `http://localhost:5173`.
 
-## 5. Verify the project
+## 5. Define the project scripts
 
-Run the linter:
+The template only ships `dev`, `build`, `lint` and `preview`. The other documents and CI also use `check` and one build command per environment, so define them in `package.json`:
+
+```json
+{
+  "scripts": {
+    "dev": "vite",
+    "lint": "oxlint",
+    "typecheck": "tsc -b",
+    "check": "pnpm lint && pnpm typecheck",
+    "build": "pnpm build:production",
+    "build:development": "tsc -b && vite build --mode development",
+    "build:production": "tsc -b && vite build --mode production",
+    "preview": "vite preview"
+  }
+}
+```
+
+Keep the `lint` command the template generated if it uses another linter. [Testing](testing.md) adds the test run to `check`.
+
+## 6. Verify the project
+
+Run the linter and the type check:
 
 ```bash
-pnpm lint
+pnpm check
 ```
 
 Create a production build:

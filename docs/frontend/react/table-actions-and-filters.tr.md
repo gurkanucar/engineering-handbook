@@ -4,6 +4,8 @@
 
 Liste ekranları aynı problemleri tekrar eder: kaç satır aksiyonu gösterilecek ve nerede, filtre seçenekleri nereden gelecek, filtre kontrolleri nasıl senkron kalacak ve her tuş vuruşunda istek atılması nasıl önlenecek. Bu rehber kuralları ve her birinin arkasındaki ödünleşimi anlatır. Örneklerde Ant Design `Table` ile bir `posts` tablosu kullanılır; kurallar her tablo kütüphanesi için geçerlidir.
 
+> **UI kütüphanesi:** yeni projelerin standardı [shadcn/ui](shadcn-ui.tr.md)'dır ve yanında Ant Design kullanımına izin vermez. Aşağıdaki kod mevcut bir Ant Design projesinden gelir; bu kod için projeye Ant Design eklenmez. shadcn/ui projesinde tablo `Table` + TanStack Table ile, satır menüsü `DropdownMenu` ile, sağ tık menüsü `ContextMenu` ile, silme onayı `AlertDialog` ile yapılır.
+
 | Karar                     | Kural                                                                          |
 | ------------------------- | ------------------------------------------------------------------------------ |
 | Satır aksiyonları         | İki veya üç aksiyon satıra sığar; fazlası taşma menüsüne gider                 |

@@ -25,7 +25,7 @@ Böylece component, store'daki ilgisiz alanlar değiştiğinde yeniden render ol
 
 Resmi `persist` middleware'i, seçilen alanları proje önekli bir key ile (örneğin `<app>-preferences`) `localStorage`'a yazar. Action'lar `partialize` ile dışarıda bırakılır. Versiyon numarası ileride yapılacak migration'ları destekler; özel bir merge fonksiyonu da saklanan değerleri hydration'dan önce doğrular.
 
-Tarayıcı store'una asla secret, access token veya sadece sunucuya ait konfigürasyon konmaz. Saklanan JSON kullanıcı tarafından görülebilir ve düzenlenebilir.
+Persist edilen bir store'a asla secret, access token veya sadece sunucuya ait konfigürasyon konmaz. Saklanan JSON kullanıcı tarafından görülebilir ve düzenlenebilir. Access token, `persist` kullanmayan ayrı bir store'da durur; bkz. [Authentication ve Korumalı Route'lar](authentication-and-protected-routes.tr.md).
 
 ## Persist edilen bir tercih ekleme
 
@@ -39,7 +39,7 @@ Tarayıcı store'una asla secret, access token veya sadece sunucuya ait konfigü
 
 ## Zustand ne zaman kullanılır
 
-Zustand, birbirinden uzak component'ler veya route'lar arasında paylaşılan state için kullanılır. Sahipliği daha doğru ifade ettiklerinde props, [URL search parametreleri](url-search-params.tr.md), form state veya local `useState` tercih edilir.
+Zustand, birbirinden uzak component'ler veya route'lar arasında paylaşılan state için kullanılır. Sahipliği daha doğru ifade ettiklerinde props, [URL search parametreleri](url-search-params.tr.md), form state veya local `useState` tercih edilir. Karar tablosunun tamamı [State Nerede Durur](where-state-lives.tr.md) dokümanındadır.
 
 ## Kaynak
 

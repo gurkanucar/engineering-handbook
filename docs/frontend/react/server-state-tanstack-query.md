@@ -21,14 +21,14 @@ src/
     │   │   ├── index.ts
     │   │   ├── usePostsMutations.ts
     │   │   └── usePostsQueries.ts
-    │   ├── pages/{index.ts,PostsListPage.tsx}
+    │   ├── pages/PostsListPage.tsx
     │   ├── services/{index.ts,postsService.ts}
     │   ├── types/index.ts
     │   └── index.ts
     └── products/
         ├── api/{index.ts,productsApi.ts}
         ├── hooks/{index.ts,useProductsQueries.ts}
-        ├── pages/{index.ts,ProductsListPage.tsx}
+        ├── pages/ProductsListPage.tsx
         ├── types/index.ts
         └── index.ts
 ```
@@ -181,6 +181,72 @@ queryClient.setQueryData(POST_QUERY_KEYS.detail(updated.id), updated)
 await queryClient.invalidateQueries({ queryKey: POST_QUERY_KEYS.lists() })
 ```
 
+## Keep the old page while the next one loads
+
+Every page number is a new query key, so without help the table turns into a spinner on each click. `keepPreviousData` shows the previous result until the new one arrives:
+
+```ts
+export function postsQueryOptions(filters: F) {
+  return queryOptions({
+    queryKey: POST_QUERY_KEYS.list(filters),
+    queryFn: ({ signal }) => getPosts(filters, signal),
+    placeholderData: keepPreviousData,
+  })
+}
+```
+
+```tsx
+const postsQuery = useQuery(postsQueryOptions(filters))
+
+<PostsTable posts={postsQuery.data} isRefreshing={postsQuery.isPlaceholderData} />
+```
+
+Dim the table while `isPlaceholderData` is `true` and disable the "next" button, so nobody acts on old rows. Do not use it for a detail page: the user would see another record's data under the new URL.
+
+## Optimistic updates
+
+An optimistic update shows the result before the server confirms it. Use it for small actions that almost never fail and are easy to undo, such as a favorite button. Do not use it for payments, deletions or anything with business rules.
+
+```ts
+export function useFavoritePostMutation(postId: number) {
+  const queryClient = useQueryClient()
+  const queryKey = POST_QUERY_KEYS.detail(postId)
+
+  return useMutation({
+    mutationFn: (isFavorite: boolean) => setFavorite({ id: postId, isFavorite }),
+    onMutate: async (isFavorite) => {
+      await queryClient.cancelQueries({ queryKey })
+      const previous = queryClient.getQueryData<PostDto>(queryKey)
+      queryClient.setQueryData<PostDto>(queryKey, (post) => post && { ...post, isFavorite })
+      return { previous }
+    },
+    onError: (_error, _isFavorite, context) => {
+      queryClient.setQueryData(queryKey, context?.previous)
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: POST_QUERY_KEYS.all }),
+  })
+}
+```
+
+- `cancelQueries` stops a running refetch from overwriting the optimistic value.
+- `onError` puts the old value back. Also show a message, otherwise the button just flips back.
+- `onSettled` loads the real value from the server in both cases.
+
+## Infinite lists
+
+Use an infinite query for feeds and activity logs. Use numbered pages for tables, because users need to return to a position and share it.
+
+```ts
+export const activityQueryOptions = infiniteQueryOptions({
+  queryKey: ['activity', 'list'],
+  queryFn: ({ pageParam, signal }) => getActivity(pageParam, signal),
+  initialPageParam: null as string | null,
+  getNextPageParam: (lastPage) => lastPage.nextCursor,
+})
+```
+
+Use a cursor, not an offset: a new record at the top shifts every offset, and the user sees the same row twice. Load the next page with a visible "Load more" button, or with an `IntersectionObserver` plus that button as a fallback. Pass `maxPages` when the list can grow without limit.
+
 ## Mock and simulated backends
 
 Some public mock APIs accept `POST`, `PUT`, `PATCH`, and `DELETE` requests but only simulate them: the response looks successful, yet the server does not persist the change. Against such a backend, a create flow proves the mutation and cache-invalidation wiring, but the refetched list will not contain the created item. Do not "fix" this by writing the result into the cache by hand; the invalidation logic must stay correct for the real backend.
@@ -221,7 +287,7 @@ pnpm check
 pnpm build
 ```
 
-Tests mock `fetch`; they must not depend on public internet availability or modify any external service.
+Tests answer requests with MSW (see [Testing](testing.md)); they must not depend on public internet availability or modify any external service.
 
 ## References
 
@@ -231,3 +297,6 @@ Tests mock `fetch`; they must not depend on public internet availability or modi
 - [Query keys](https://tanstack.com/query/latest/docs/framework/react/guides/query-keys)
 - [Query invalidation](https://tanstack.com/query/latest/docs/framework/react/guides/query-invalidation)
 - [Query functions and cancellation signals](https://tanstack.com/query/latest/docs/framework/react/guides/query-functions)
+- [Paginated queries](https://tanstack.com/query/latest/docs/framework/react/guides/paginated-queries)
+- [Optimistic updates](https://tanstack.com/query/latest/docs/framework/react/guides/optimistic-updates)
+- [Infinite queries](https://tanstack.com/query/latest/docs/framework/react/guides/infinite-queries)

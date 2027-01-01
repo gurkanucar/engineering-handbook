@@ -19,7 +19,6 @@ src/features/posts/
 │   ├── usePostsMutations.ts
 │   └── usePostsQueries.ts
 ├── pages/
-│   ├── index.ts
 │   └── PostsListPage.tsx
 ├── services/
 │   ├── index.ts
@@ -151,19 +150,67 @@ Use suffixes consistently:
 
 Constants that are purely private implementation details may stay near their consumer. For example, a list of response fields that one API module asks the backend to select stays inside that module (`productsApi.ts`); callers do not need it.
 
+### Generate DTOs from the OpenAPI schema
+
+Hand-written DTOs are a guess: when the backend renames a field, TypeScript stays green and the page breaks. If the backend publishes an OpenAPI schema, commit a copy and generate the types from it:
+
+```ts
+// orval.config.ts
+import { defineConfig } from 'orval'
+
+export default defineConfig({
+  api: {
+    input: './api/openapi.yaml',
+    output: {
+      schemas: './src/lib/api/generated',
+      clean: true,
+    },
+  },
+})
+```
+
+```json
+{
+  "scripts": {
+    "api:types": "orval"
+  }
+}
+```
+
+The feature gives the generated type its own name, so a renamed schema changes one line:
+
+```ts
+// src/features/posts/types/index.ts
+export type { Post as PostDto } from '@/lib/api/generated'
+```
+
+- Commit the generated files and never edit them by hand. Exclude them from formatting.
+- CI generates them again and fails when the result differs:
+
+```yaml
+- run: pnpm api:types
+- run: git diff --exit-code src/lib/api/generated
+```
+
+- Orval installs esbuild, and pnpm stops until its build script is allowed or denied under `allowBuilds` in `pnpm-workspace.yaml`.
+- Types disappear at runtime. Parse data you do not control, such as a third-party response, with a Zod schema.
+
+Only types are generated here; requests still go through `apiRequest`. Keep query keys, request parameters and form types hand-written. Before choosing another generator, check that it runs with the project's TypeScript version: several still need the older JavaScript compiler API that TypeScript 7 does not have.
+
 ## Barrel exports
 
-Every populated feature directory has an `index.ts`, and the feature root exposes the package's public surface:
+Every populated feature directory except `pages` has an `index.ts`, and the feature root exposes the package's public surface:
 
 ```ts
 // src/features/posts/index.ts
 export * from './api'
 export * from './components'
 export * from './hooks'
-export * from './pages'
 export * from './services'
 export * from './types'
 ```
+
+Pages are left out on purpose. If the root barrel exports them, any static import from `@/features/posts` also pulls the pages into the importing chunk, and lazy loading stops working for them: Vite reports `INEFFECTIVE_DYNAMIC_IMPORT` and emits no separate page chunk. Only the router imports pages, directly from the page file (see [Route Lazy Loading](route-lazy-loading.md)).
 
 Inside a feature, import from the closest directory barrel, such as `@/features/posts/services`. Code outside the feature may import from `@/features/posts`. Do not create empty directories or empty barrels for capabilities the feature does not have yet. Path aliases are described in [Project Structure and Path Aliases](project-structure-and-path-aliases.md).
 
@@ -212,7 +259,7 @@ export function createPost(input: CreatePostRequest): Promise<PostDto> {
 }
 ```
 
-`usePostsMutations` calls this service rather than calling `createPostRequest` directly. The service has no React or UI-library (for example Ant Design) dependency, so its business rules can also be used by a full create page, another modal, an import flow, or focused unit tests.
+`usePostsMutations` calls this service rather than calling `createPostRequest` directly. The service has no React or UI-library (for example shadcn/ui) dependency, so its business rules can also be used by a full create page, another modal, an import flow, or focused unit tests.
 
 The boundaries are:
 

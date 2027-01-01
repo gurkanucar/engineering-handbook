@@ -22,7 +22,7 @@ Bu sayede sayfayı yenilemek, URL'i başka bir sekmede açmak veya tarayıcını
 
 ## Sıralama ve filtreleme tablo state'i değil, istektir
 
-Ant Design `Table` gibi tablo component'leri satırları kendi başına sıralayıp filtreleyebilir; ancak sunucu taraflı pagination'da bu yalnızca bellekteki mevcut sayfayı yeniden sıralar. Bu yüzden pagination yapan bir API'ye bağlı tablolar değişikliği kendisi uygulamaz, dışarı iletir:
+Ant Design `Table` gibi tablo component'leri satırları kendi başına sıralayıp filtreleyebilir; ancak sunucu taraflı pagination'da bu yalnızca bellekteki mevcut sayfayı yeniden sıralar. Bu yüzden pagination yapan bir API'ye bağlı tablolar değişikliği kendisi uygulamaz, dışarı iletir (Ant Design örneği; TanStack Table'da `manualSorting: true` verilir ve aynısı `onSortingChange` içinde yapılır):
 
 ```ts
 const updateSort: TableProps<PostDto>['onChange'] = (_pagination, _tableFilters, sorter) => {

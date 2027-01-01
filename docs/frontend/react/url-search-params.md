@@ -22,7 +22,7 @@ Refreshing, opening the URL in another tab, or using browser back/forward theref
 
 ## Sorting and filtering are requests, not table state
 
-Table components such as Ant Design's `Table` can sort and filter rows on their own, but with server-side pagination they would only reorder the page already in memory. Tables backed by a paginated API therefore pass the change on rather than applying it:
+Table components such as Ant Design's `Table` can sort and filter rows on their own, but with server-side pagination they would only reorder the page already in memory. Tables backed by a paginated API therefore pass the change on rather than applying it (Ant Design example; with TanStack Table, set `manualSorting: true` and do the same in `onSortingChange`):
 
 ```ts
 const updateSort: TableProps<PostDto>['onChange'] = (_pagination, _tableFilters, sorter) => {

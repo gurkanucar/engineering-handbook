@@ -25,7 +25,7 @@ This avoids making a component re-render for unrelated store fields. Do not sele
 
 The official `persist` middleware writes selected fields to `localStorage` under a project-prefixed key (for example `<app>-preferences`). Actions are excluded with `partialize`. A version number supports future migrations, and a custom merge validates stored values before hydration.
 
-Never put secrets, access tokens, or server-only configuration in a browser store. The stored JSON is visible and editable by the user.
+Never put secrets, access tokens, or server-only configuration in a persisted store. The stored JSON is visible and editable by the user. The access token lives in a separate store without `persist`; see [Authentication and Protected Routes](authentication-and-protected-routes.md).
 
 ## Adding a persisted preference
 
@@ -39,7 +39,7 @@ Never put secrets, access tokens, or server-only configuration in a browser stor
 
 ## When to use Zustand
 
-Use Zustand for state shared across distant components or routes. Prefer props, [URL search parameters](url-search-params.md), form state, or local `useState` when those more accurately describe ownership.
+Use Zustand for state shared across distant components or routes. Prefer props, [URL search parameters](url-search-params.md), form state, or local `useState` when those more accurately describe ownership. [Where State Lives](where-state-lives.md) has the full decision table.
 
 ## Reference
 

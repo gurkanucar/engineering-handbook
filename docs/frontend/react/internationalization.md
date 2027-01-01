@@ -21,7 +21,7 @@ Keeping translations in JSON instead of TypeScript objects has three benefits:
 
 - Translators and content editors can update copy without touching application code.
 - The files can be exported to, or imported from, translation tooling without a build step.
-- Vite treats JSON as a first-class module, so the files are bundled, tree-shaken, and cached like any other import.
+- Vite treats JSON as a first-class module, so the files are bundled and cached like any other import.
 
 ## Loading the JSON files
 
@@ -58,6 +58,8 @@ export function useMessages(): Messages {
 
 English is the reference locale. `Messages` is derived from `en.json`, and every other locale is checked against it with `satisfies`. A missing or misspelled key in `tr.json` fails the type check (`pnpm check`) before it reaches the browser. The outer `satisfies Record<Language, Messages>` guarantees that every value of the `Language` union has a dictionary.
 
+Every locale imported here is part of the bundle, whichever language is active. That is fine for two small files. With many languages or large files, load only the active locale with a dynamic `import()`.
+
 ## Using messages in components
 
 Call the hook once per component and read nested keys directly:
@@ -65,7 +67,7 @@ Call the hook once per component and read nested keys directly:
 ```tsx
 const messages = useMessages()
 
-<Typography.Title>{messages.dashboard.title}</Typography.Title>
+<h1>{messages.dashboard.title}</h1>
 ```
 
 The dictionary is a plain object, so keys are autocompleted and type-checked. Group keys by feature (`navigation`, `dashboard`, `settings`) rather than by component so copy survives UI refactors. Do not hard-code user-facing strings in components.

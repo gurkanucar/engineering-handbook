@@ -4,6 +4,8 @@
 
 List screens repeat the same problems: how many row actions to show and where, where filter options come from, how filter controls stay in sync, and how to avoid a request per keystroke. This guide states the rules and the trade-off behind each one. Examples use a `posts` table with Ant Design's `Table`; the rules apply to any table library.
 
+> **UI library:** the standard for new projects is [shadcn/ui](shadcn-ui.md), which does not allow Ant Design next to it. The code below comes from an existing Ant Design project; do not add Ant Design for it. In a shadcn/ui project, build the table with `Table` + TanStack Table, the row menu with `DropdownMenu`, the right-click menu with `ContextMenu`, and the delete confirmation with `AlertDialog`.
+
 | Decision              | Rule                                                                      |
 | --------------------- | ------------------------------------------------------------------------- |
 | Row actions           | Two or three fit inline; more go into an overflow menu                    |

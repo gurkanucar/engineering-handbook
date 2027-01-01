@@ -21,7 +21,7 @@ src/
 
 - Çevirmenler ve içerik editörleri uygulama koduna dokunmadan metinleri güncelleyebilir.
 - Dosyalar build adımı olmadan çeviri araçlarına aktarılabilir veya oradan alınabilir.
-- Vite JSON'u birinci sınıf modül olarak ele alır; dosyalar diğer import'lar gibi bundle'a eklenir, tree-shake edilir ve cache'lenir.
+- Vite JSON'u birinci sınıf modül olarak ele alır; dosyalar diğer import'lar gibi bundle'a eklenir ve cache'lenir.
 
 ## JSON dosyalarını yükleme
 
@@ -58,6 +58,8 @@ export function useMessages(): Messages {
 
 Referans locale İngilizcedir. `Messages` tipi `en.json`'dan türetilir ve diğer her locale `satisfies` ile buna karşı kontrol edilir. `tr.json`'da eksik veya yanlış yazılmış bir key, tarayıcıya ulaşmadan tip kontrolünde (`pnpm check`) hata verir. Dıştaki `satisfies Record<Language, Messages>` ifadesi, `Language` union'ındaki her değerin bir sözlüğü olmasını garanti eder.
 
+Burada import edilen her locale, aktif dil hangisi olursa olsun bundle'a girer. İki küçük dosya için bu sorun değildir. Dil sayısı çoksa veya dosyalar büyükse yalnızca aktif locale dinamik `import()` ile yüklenir.
+
 ## Component'lerde mesaj kullanımı
 
 Hook her component'te bir kez çağrılır ve iç içe key'ler doğrudan okunur:
@@ -65,7 +67,7 @@ Hook her component'te bir kez çağrılır ve iç içe key'ler doğrudan okunur:
 ```tsx
 const messages = useMessages()
 
-<Typography.Title>{messages.dashboard.title}</Typography.Title>
+<h1>{messages.dashboard.title}</h1>
 ```
 
 Sözlük düz bir nesne olduğu için key'ler otomatik tamamlanır ve tip kontrolünden geçer. Key'ler component'e göre değil feature'a göre (`navigation`, `dashboard`, `settings`) gruplanır; böylece metinler UI refactor'larından etkilenmez. Kullanıcıya görünen metinler component içine sabit yazılmaz.

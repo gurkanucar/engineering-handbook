@@ -63,7 +63,7 @@ const PostDetailPage = lazy(async () => ({
 }))
 ```
 
-`@/features/posts/pages` import edilirse barrel, yeniden dışa aktardığı her sayfayı yükler. Her çağrı `lazy` kullansa bile liste, detay ve düzenleme route'ları aynı chunk'ta birleşir. Barrel'lar bir feature'ın API'sini normal consumer'lara açmak için hâlâ faydalıdır (bkz. [Feature Mimarisi](feature-architecture.tr.md)); ama route sınırları her zaman en uçtaki sayfa dosyasını göstermelidir.
+Sayfaları export eden bir barrel, yeniden dışa aktardığı her sayfayı yükler. Her çağrı `lazy` kullansa bile liste, detay ve düzenleme route'ları aynı chunk'ta birleşir. Bu yüzden `pages` klasörünün barrel'ı yoktur ve feature kökü sayfaları export etmez. Barrel'lar bir feature'ın API'sini normal consumer'lara açmak için hâlâ faydalıdır (bkz. [Feature Mimarisi](feature-architecture.tr.md)); ama route sınırları her zaman en uçtaki sayfa dosyasını göstermelidir.
 
 Sayfa default export kullanıyorsa kısa yazım yeterlidir:
 
@@ -107,13 +107,32 @@ Uygulama alt route'ları içerik alanı varyantını kullanır:
 }
 ```
 
-`RouteLoading`, UI kütüphanesinin spinner'ını (örneğin Ant Design `Spin`) kullanır, durum metnini aktif locale'den okur, yardımcı teknolojiler için bir live-region durumuna sahiptir ve uygulama layout CSS'i ile ortalanır. Yapay bir gecikme içermez: hızlı bir bağlantıda fallback sadece çok kısa görünebilir veya hiç fark edilmeyebilir.
+`RouteLoading`, UI kütüphanesinin spinner'ını (örneğin shadcn/ui `Spinner`) kullanır, durum metnini aktif locale'den okur, yardımcı teknolojiler için bir live-region durumuna sahiptir ve uygulama layout CSS'i ile ortalanır. Yapay bir gecikme içermez: hızlı bir bağlantıda fallback sadece çok kısa görünebilir veya hiç fark edilmeyebilir.
 
 ## Suspense neyi kapsar
 
 Bu yapı, React lazy component kodunu beklerken devreye girer. Bir effect'te veya click handler'da başlatılan rastgele istekleri otomatik olarak takip etmez. Veri yükleme için Suspense destekli bir veri kaynağı ya da o isteğe uygun açık bir loading state gerekir (bkz. [TanStack Query ile Server State](server-state-tanstack-query.tr.md)).
 
 Reddedilen dinamik import'lar en yakın error boundary'ye iletilir. Bu yüzden route ağacı, Suspense loading state'lerinin yanında `errorElement` kurtarma ekranlarını da tutar. Bkz. [Hata Yönetimi](error-handling.tr.md).
+
+## Yeni bir deploy'dan sonra
+
+Chunk isimleri içerik hash'i taşır; yeni sürüm bu dosyaların yerine yenilerini koyar. Sürümden önce açılmış bir sekme hâlâ eski isimleri ister ve açtığı ilk lazy route yüklenemez. Vite bu durumda `vite:preloadError` event'ini yayar. Sayfa bir kez yenilenir; böylece tarayıcı yeni `index.html`'i ve yeni chunk isimlerini alır:
+
+```ts
+// src/main.tsx
+const RELOAD_KEY = 'chunk-reload-at'
+
+window.addEventListener('vite:preloadError', () => {
+  const lastReload = Number(sessionStorage.getItem(RELOAD_KEY))
+  if (Date.now() - lastReload < 10_000) return
+
+  sessionStorage.setItem(RELOAD_KEY, String(Date.now()))
+  window.location.reload()
+})
+```
+
+Süre kontrolü, chunk gerçekten yoksa sonsuz yenilemeyi önler; ikinci hata, hata ekranında kalır. Bu yapı ancak sunucu eksik asset için `404` dönüyorsa ve `index.html` cache'lenmiyorsa çalışır; bkz. [Docker ve Nginx ile Deploy](docker-nginx-deployment.tr.md).
 
 ## Lazy route'ları test etme
 
@@ -142,3 +161,4 @@ expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocume
 - [React: Suspense](https://react.dev/reference/react/Suspense)
 - [React Router: createBrowserRouter](https://api.reactrouter.com/v8/functions/react-router.createBrowserRouter.html)
 - [Vite: Dynamic import](https://vite.dev/guide/features.html#dynamic-import)
+- [Vite: Load Error Handling](https://vite.dev/guide/build.html#load-error-handling)
